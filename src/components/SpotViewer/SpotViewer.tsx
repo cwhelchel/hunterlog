@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as React from 'react';
 import { Backdrop, Badge, CircularProgress } from '@mui/material';
-import { DataGrid, GridColDef, GridValueGetterParams, GridSortModel, GridSortDirection, GridCellParams, GridRowClassNameParams, GridToolbarContainer, GridToolbarDensitySelector, GridToolbarColumnsButton, GridToolbarQuickFilter, GridPaginationModel, GridActionsCellItem, GridInputRowSelectionModel, GridDensity, GridState, GridRowParams } from '@mui/x-data-grid';
+import { DataGrid, GridColDef, GridValueGetterParams, GridSortModel, GridSortDirection, GridCellParams, GridRowClassNameParams, GridToolbarContainer, GridToolbarDensitySelector, GridToolbarColumnsButton, GridToolbarQuickFilter, GridPaginationModel, GridActionsCellItem, GridInputRowSelectionModel, GridDensity, GridState, GridRowParams, GridColumnVisibilityModel, GridCallbackDetails } from '@mui/x-data-grid';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 
@@ -158,6 +158,9 @@ const rows: SpotRow[] = [];
 const currentSortFilter = { field: 'spotTime', sort: 'desc' as GridSortDirection };
 const currentPageFilter = { pageSize: 25, page: 0, };
 
+const HL_COL_VISIBILITY_KEY = 'MUI_DATAGRID_COLUMN_VISIBILITY'
+const HL_GRID_DENSITY_KEY = 'DATA_GRID_DENSITY';
+
 export default function SpotViewer() {
     const [spots, setSpots] = React.useState(rows)
     const [sortModel, setSortModel] = React.useState<GridSortModel>([currentSortFilter]);
@@ -167,9 +170,14 @@ export default function SpotViewer() {
     const { contextData, setData } = useAppContext();
     const { addMessage } = useMessageQueue();
     const [density, setDensity] = React.useState<GridDensity>(() => {
-        const storedDensity = localStorage.getItem('DATA_GRID_DENSITY') as GridDensity;
+        const storedDensity = localStorage.getItem(HL_GRID_DENSITY_KEY) as GridDensity;
         return storedDensity || 'standard';
     });
+    const [columnVisibilityModel, setColumnVisibilityModel] =
+        React.useState<GridColumnVisibilityModel>(() => {
+            const saved = localStorage.getItem(HL_COL_VISIBILITY_KEY);
+            return saved ? JSON.parse(saved) : {};
+        });
 
     // Stack of rows clicked since the last flush
     const stackRef = React.useRef<SpotRow[]>([]);
@@ -182,7 +190,7 @@ export default function SpotViewer() {
         // to check for density
         if (state && state.density?.value != density) {
             setDensity(state.density.value);
-            localStorage.setItem('DATA_GRID_DENSITY', state.density.value);
+            localStorage.setItem(HL_GRID_DENSITY_KEY, state.density.value);
         }
     }
 
@@ -365,14 +373,14 @@ export default function SpotViewer() {
 
     const handleRowClick = (params: GridRowParams<SpotRow>) => {
         // if (rowSelectionModel[0] != params.row.spotId) {
-            console.log('test push', params.row.spotId, params.row.activator);
-            const p = params.row;
-            setStateForRowClick(p);
+        console.log('test push', params.row.spotId, params.row.activator);
+        const p = params.row;
+        setStateForRowClick(p);
         // }
     };
 
     const debouncedRowClick = React.useCallback(debounce(handleRowClick, 1000, { trailing: true }), [contextData]);
-  
+
     function setSortModelAndSave(newModel: GridSortModel) {
         setSortModel(newModel);
         window.localStorage.setItem("SORT_MODEL", JSON.stringify(newModel));
@@ -394,6 +402,12 @@ export default function SpotViewer() {
         else
             return 'spotviewer-row';
     };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function handleColumnVisibilityChange(model: GridColumnVisibilityModel, details: GridCallbackDetails<any>): void {
+        setColumnVisibilityModel(model);
+        localStorage.setItem(HL_COL_VISIBILITY_KEY, JSON.stringify(model));
+    }
 
     return (
         <div className='spots-container'>
@@ -433,6 +447,8 @@ export default function SpotViewer() {
                 getRowClassName={getClassName}
                 rowSelectionModel={rowSelectionModel}
                 onRowSelectionModelChange={(newSelection) => setRowSelectionModel(newSelection)}
+                columnVisibilityModel={columnVisibilityModel}
+                onColumnVisibilityModelChange={handleColumnVisibilityChange}
             />
             <HandleSpotRowClick />
         </div>
