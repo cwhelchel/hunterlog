@@ -16,7 +16,10 @@ export const BlueyTheme = (): ThemeOptions => ({
         timeNew: { main: '#008000' },
         timeOld: { main: '#b22222' },
         timeAging: { main: '#daa520' },
-        timeBrandNew: { main: '#7fff00' }
+        timeBrandNew: { main: '#7fff00' },
+        alertBackground: { default: '#000', paper: '#fff' },
+        newRefRowBg: { main: '#2b3d58' },
+        newRefRowBgHighlight: { main: '#d288df' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

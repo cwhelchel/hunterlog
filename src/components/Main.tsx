@@ -25,6 +25,9 @@ declare module '@mui/material/styles' {
         timeAging: Palette['primary'];
         timeNew: Palette['primary'];
         timeBrandNew: Palette['primary'];
+        alertBackground: Palette['background'];
+        newRefRowBg: Palette['primary'];
+        newRefRowBgHighlight: Palette['primary'];
     }
 
     interface PaletteOptions {
@@ -33,6 +36,9 @@ declare module '@mui/material/styles' {
         timeAging?: PaletteOptions['primary'];
         timeNew?: PaletteOptions['primary'];
         timeBrandNew?: PaletteOptions['primary'];
+        alertBackground: PaletteOptions['background'];
+        newRefRowBg: PaletteOptions['primary'];
+        newRefRowBgHighlight: PaletteOptions['primary'];
     }
 }
 

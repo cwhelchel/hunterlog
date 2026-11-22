@@ -1,5 +1,4 @@
-import { Widgets } from '@mui/icons-material';
-import { FormControlLabel, Stack, Switch, SxProps, TextField, Theme, Typography } from '@mui/material';
+import { FormControlLabel, Stack, SxProps, TextField, Theme, Typography } from '@mui/material';
 import * as React from 'react';
 
 interface StoredTextInput {

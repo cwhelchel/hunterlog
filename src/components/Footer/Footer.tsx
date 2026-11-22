@@ -1,3 +1,4 @@
+import { Typography } from '@mui/material';
 import './Footer.scss'
 
 import * as React from 'react'
@@ -28,9 +29,14 @@ export default function Footer() {
     return (
         <div className="footer">
             <div className='left'>
-                <span id="versionNum">{version} - db: {dbVersion}</span>
+                <Typography id="versionNum"
+                    color='text.secondary'>
+                    {version} - db: {dbVersion}
+                </Typography>
             </div>
-            <span id="attributionText">Icons from <a href="https://icons8.com" target='_blank' rel='noreferrer'>icons8.com</a></span>
+            <Typography id="attributionText" color='text.secondary'>
+                Icons from <a href="https://icons8.com" target='_blank' rel='noreferrer'>icons8.com</a>
+            </Typography>
         </div >
     )
 }

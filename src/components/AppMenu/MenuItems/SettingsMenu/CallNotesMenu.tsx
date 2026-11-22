@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Button, Stack } from '@mui/material';
+import { Button, Stack, Typography } from '@mui/material';
 import { DataGrid, GridActionsCellItem, GridColDef, GridRowId } from '@mui/x-data-grid';
 import { CallsignNoteRow } from '../../../../@types/CallsignNoteTypes';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
@@ -227,8 +227,8 @@ export default function CallNotesMenu() {
                             Here you can add callsign notes to show extra information about a given
                             callsign that you input. It appears near the Activator Info panel by POTA avatar image.
                             <ul>
-                                <li><code style={{ color: 'green' }}>Name</code> must be unique or downloaded files will be overwritten</li>
-                                <li><code style={{ color: 'green' }}>Path</code> can be a filename <em>myclub.txt</em> or a web URL to a txt file <em>https://krinkl3.net/myclub.txt</em>. Files on web are downloaded every 5 days</li>
+                                <li><Typography fontFamily={'monospace'} color='primary.main' component={'span'}>Name</Typography>&nbsp;must be unique or downloaded files will be overwritten</li>
+                                <li><Typography fontFamily={'monospace'} color='primary.main' component={'span'}>Path</Typography>&nbsp;can be a filename <em>myclub.txt</em> or a web URL to a txt file <em>https://krinkl3.net/myclub.txt</em>. Files on web are downloaded every 5 days</li>
                                 <li>The order the rows appear is the order they will be shown in the Activator Info panel. Use up and down arrows to adjust.</li>
                             </ul>
                         </p>

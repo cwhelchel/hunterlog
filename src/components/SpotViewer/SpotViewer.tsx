@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as React from 'react';
-import { Backdrop, Badge, CircularProgress } from '@mui/material';
+import { Backdrop, Badge, CircularProgress, alpha, keyframes } from '@mui/material';
 import { DataGrid, GridColDef, GridValueGetterParams, GridSortModel, GridSortDirection, GridCellParams, GridRowClassNameParams, GridToolbarContainer, GridToolbarDensitySelector, GridToolbarColumnsButton, GridToolbarQuickFilter, GridPaginationModel, GridActionsCellItem, GridInputRowSelectionModel, GridDensity, GridState, GridRowParams, GridColumnVisibilityModel, GridCallbackDetails } from '@mui/x-data-grid';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
@@ -37,6 +37,7 @@ function CustomToolbar() {
         </GridToolbarContainer>
     );
 }
+
 
 const columns: GridColDef[] = [
     // { field: 'spotId', headerName: 'ID', width: 70 },
@@ -420,13 +421,32 @@ export default function SpotViewer() {
 
             <DataGrid
                 rows={spots}
-                sx={{
-                    "& .Mui-selected.spotviewer-row-new": {
-                        backgroundColor: "rgba(75, 30, 110, 0.75) !important"
-                    },
-                    '& .Mui-selected': {
-                        color: 'alert.main',
-                    },
+                sx={(theme) => {
+                    const pulse = keyframes`
+                        0% {
+                            background-color: ${theme.palette.newRefRowBg.main};
+                        }
+                        50% {
+                            background-color: ${theme.palette.newRefRowBgHighlight.main};
+                        }
+                        100% {
+                            background-color: ${theme.palette.newRefRowBg.main};
+                        }
+                    `;
+
+                    return {
+                        "& .Mui-selected.spotviewer-row-new": {
+                            backgroundColor: (theme) => `${alpha(theme.palette.primary.main, 0.5)} !important`,
+                        },
+                        '& .Mui-selected': {
+                            color: 'alert.main',
+                            backgroundColor: (theme) => `${alpha(theme.palette.primary.main, 0.5)} !important`,
+                        },
+                        '& .spotviewer-row-new': {
+                            backgroundColor: `${theme.palette.newRefRowBg.main}`,
+                            animation: `${pulse} 5s 1s 2`
+                        }
+                    };
                 }}
                 slots={{ toolbar: CustomToolbar }}
                 columns={columns}

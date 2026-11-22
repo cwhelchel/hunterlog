@@ -267,7 +267,21 @@ export default function ParkStatsModal(props: IParkStatsModalProps) {
                                 <Step
                                     key={label[0].toString()}
                                     completed={activeStep > index}>
-                                    <StepLabel>{label[0].toString()}</StepLabel>
+                                    <StepLabel
+                                        sx={{
+                                            // Targets the label text when completed
+                                            '& .MuiStepLabel-label.Mui-completed': {
+                                                color: 'success.main',
+                                                fontWeight: 600,
+                                            },
+                                            // Targets the step icon when completed (optional)
+                                            '& .MuiStepIcon-root.Mui-completed': {
+                                                color: 'success.main',
+                                            },
+                                        }}
+                                    >
+                                        {label[0].toString()}
+                                    </StepLabel>
                                 </Step>
                             ))}
                         </Stepper>

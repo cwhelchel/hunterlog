@@ -230,7 +230,7 @@ export default function HuntMapMenu() {
                 {isLoading ? (
                     <Stack direction={'row'} gap={5} justifyContent={'center'} alignItems={'center'}>
                         <CircularProgress />
-                        <Typography color={'darkgreen'}>Loading...</Typography>
+                        <Typography color='primary.main'>Loading...</Typography>
                     </Stack>
                 ) : (
                     <Stack marginY={'5px'} direction={'row'} gap={3} justifyContent={'center'} alignItems={'center'}>

@@ -7,9 +7,9 @@ import { ThemeOptions } from "@mui/material"
 export const MidnightBlueTheme = (): ThemeOptions => ({
     palette: {
         mode: 'dark',
-        primary: { main: '#293fbb' },
+        primary: { main: '#213cd3' },
         secondary: { main: '#9640cc' },
-        background: { default: '#0b1220', paper: '#111a2e' },
+        background: { default: '#131b2b', paper: '#020a1b' },
         text: { primary: '#e8eefc', secondary: '#9fb0d0' },
         success: { main: '#2e9e5b', contrastText: '#cccccc' }, //2e9e5b
         alert: {
@@ -22,6 +22,9 @@ export const MidnightBlueTheme = (): ThemeOptions => ({
         timeOld: { main: '#e5534b' },
         timeAging: { main: '#e0a526' },
         timeBrandNew: { main: '#5cf28a' },
+        alertBackground: { default: '#070d8b', paper: '#140b57' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
@@ -86,6 +89,9 @@ export const AmberTerminalTheme = (): ThemeOptions => ({
         timeOld: { main: '#c0392b' },
         timeAging: { main: '#e6a817' },
         timeBrandNew: { main: '#b6f23c' },
+        alertBackground: { default: '#000', paper: '#fff' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
     },
     typography: {
         fontFamily: '"JetBrains Mono", "Roboto Mono", "Consolas", "Courier New", monospace',
@@ -106,6 +112,10 @@ export const AmberTerminalTheme = (): ThemeOptions => ({
                     padding: '6px 16px',
                     border: '1px solid currentColor',
                 },
+                text: {
+                    // remove theme's border from text variant buttons
+                    border: '0px solid currentColor',
+                }
             },
         },
         MuiPaper: {
@@ -143,6 +153,9 @@ export const GraphiteTheme = (): ThemeOptions => ({
         timeOld: { main: '#d32f2f' },
         timeAging: { main: '#f9a825' },
         timeBrandNew: { main: '#76ff03' },
+        alertBackground: { default: '#000', paper: '#fff' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
     },
     typography: {
         fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
@@ -202,6 +215,9 @@ export const ClassicLightTheme = (): ThemeOptions => ({
         timeOld: { main: '#b22222' },
         timeAging: { main: '#b8860b' },
         timeBrandNew: { main: '#4caf00' },
+        alertBackground: { default: '#000', paper: '#fff' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
@@ -252,6 +268,9 @@ export const SkyLightTheme = (): ThemeOptions => ({
         timeOld: { main: '#c62828' },
         timeAging: { main: '#b7791f' },
         timeBrandNew: { main: '#3fae00' },
+        alertBackground: { default: '#000', paper: '#fff' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
@@ -303,6 +322,9 @@ export const SandLightTheme = (): ThemeOptions => ({
         timeOld: { main: '#a63232' },
         timeAging: { main: '#b8860b' },
         timeBrandNew: { main: '#5a9e1a' },
+        alertBackground: { default: '#000', paper: '#fff' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

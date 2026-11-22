@@ -1,5 +1,5 @@
 .MuiMobileStepper-root {
-    background-color: #0b262e !important;
+    // background-color: #0b262e !important;
     height: 20px;
 }
 
@@ -9,7 +9,7 @@
 }
 
 .MuiMobileStepper-dotActive {
-    background-color: rgb(184, 231, 251) !important;
+    //background-color: rgb(184, 231, 251) !important;
 }
 
 .alert-area {
@@ -17,7 +17,7 @@
     overflow: hidden;
     margin-top: 4px;
     margin-bottom: 4px;
-    box-shadow: 1px 3px 4px 0px #06161B;
+    // box-shadow: 1px 3px 4px 0px #06161B;
     width: 600px;
 }
 
@@ -27,11 +27,11 @@
     font-size: smaller;
     display: flex;
     padding: 2px;
-    background-color: #133f52;
+    // background-color: #133f52;
 }
 
 .alert-content {
-    color: rgb(184, 231, 251);
+    // color: rgb(184, 231, 251);
     // font-family: Roboto, Helvetica, Arial, sans-serif;
     letter-spacing: 0.00938em;
     font-weight: 400;
@@ -43,7 +43,7 @@
 }
 
 .alert-title {
-    color: #b8e7fb;
+    // color: #b8e7fb;
     // font-family: Roboto, Helvetica, Arial, sans-serif;
     font-weight: 600;
     font-size: 0.89rem;

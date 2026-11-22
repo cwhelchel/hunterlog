@@ -2,7 +2,7 @@
 import * as React from 'react';
 
 import { useAppContext } from '../AppContext';
-import { Button, IconButton, MobileStepper } from '@mui/material';
+import { Box, Button, IconButton, MobileStepper } from '@mui/material';
 import './AlertsArea.scss';
 import { KeyboardArrowLeft, KeyboardArrowRight } from '@mui/icons-material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
@@ -15,10 +15,10 @@ import { useMessageQueue } from '../MessageContext';
 // Update the Button's color options to include an alert option
 declare module '@mui/material/IconButton' {
     interface IconButtonPropsColorOverrides {
-      alert: true;
+        alert: true;
     }
-  }
-  
+}
+
 interface AlertData {
     title: string,
     msg: string,
@@ -67,7 +67,7 @@ export default function AlertsArea() {
             console.log(`Snoozing ${id}`);
             const p = window.pywebview.api.snooze_alert(id);
             p.then((r: string) => {
-                checkApiResponse2(r, addMessage );
+                checkApiResponse2(r, addMessage);
             });
             handleAlertClose(event);
         }
@@ -164,7 +164,14 @@ export default function AlertsArea() {
         <div>
             {(!alertHidden) &&
                 <div className='alert-area'>
-                    <div className='alert-box'>
+                    <Box sx={{
+                        bgcolor: 'alertBackground.default',
+                        maxWidth: '600px',
+                        width: '100%',
+                        fontSize: 'smaller',
+                        display: 'flex',
+                        padding: '2px'
+                    }}>
                         <InfoOutlinedIcon sx={{
                             marginLeft: '7px',
                             marginRight: '4px',
@@ -174,11 +181,11 @@ export default function AlertsArea() {
                         }} />
                         <div className='alert-content' onClick={handleSpotClick}>
                             <div className='alert-title'>Alert from: {alerts[activeStep]?.title}</div>
-                            <FreqButton 
+                            <FreqButton
                                 activator={'none'}
                                 frequency={alerts[activeStep]?.freq}
-                                mode={alerts[activeStep]?.mode} 
-                                buttonVariant={'text'} 
+                                mode={alerts[activeStep]?.mode}
+                                buttonVariant={'text'}
                                 displayText={alerts[activeStep]?.msg}
                                 widthSx='100%'
                                 buttonSize='small'
@@ -200,14 +207,21 @@ export default function AlertsArea() {
                             title='Dismiss (Shift+click to dismiss all)'>
                             <CloseIcon sx={{ fontSize: '0.80rem' }} />
                         </IconButton>
-                    </div>
+                    </Box>
                     <MobileStepper
                         variant="dots"
                         color='info'
                         steps={alerts.length}
                         position="static"
                         activeStep={activeStep}
-                        sx={{ maxWidth: 600, flexGrow: 1 }}
+                        sx={{
+                            maxWidth: 600,
+                            flexGrow: 1,
+                            backgroundColor: 'alertBackground.paper',
+                            '& .MuiMobileStepper-dotActive': {
+                                color: 'primary.main',
+                            },
+                        }}
                         nextButton={
                             <Button size="small"
                                 color='info'

@@ -16,7 +16,10 @@ export const DefaultTheme = (): ThemeOptions => ({
         timeNew: { main: '#008000' },
         timeOld: { main: '#b22222' },
         timeAging: { main: '#daa520' },
-        timeBrandNew: { main: '#7fff00' }
+        timeBrandNew: { main: '#7fff00' },
+        alertBackground: { default: '#133f52', paper: '#0b262e'},
+        newRefRowBg: { main: '#25067180'},
+        newRefRowBgHighlight: { main: '#9e42b0'},
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
