@@ -7,12 +7,16 @@ import StoredTextInput from './StoredTextInput';
 export default function DisplaySettingsTab() {
 
     const { contextData, setData } = useAppContext();
+    const [themeName, setThemeName] = React.useState(() => {
+        return window.localStorage.getItem("THEME_NAME") || 'def-dark';
+    });
 
     // most of the display settings are only on the frontend side and therefore
     // stored in localStorage
     // const { config, setConfig } = useConfigContext();
 
-    const setThemeName = (newVal: string) => {
+    const handleThemeNameChange = (newVal: string) => {
+        setThemeName(newVal);
         const newCtx = { ...contextData };
         newCtx.themeName = newVal;
         setData(newCtx);
@@ -46,10 +50,10 @@ export default function DisplaySettingsTab() {
                             labelId='theme-select-label'
                             id="theme-select"
                             label="Theme"
-                            value={contextData?.themeName}
+                            value={themeName}
                             onChange={(e) => {
                                 const x = e.target.value.toString();
-                                setThemeName(x);
+                                handleThemeNameChange(x);
                             }}>
                             <MenuItem value={'def-dark'}>dark</MenuItem>
                             <MenuItem value={'def-light'}>light</MenuItem>
@@ -79,7 +83,7 @@ export default function DisplaySettingsTab() {
                 </Grid>
                 <Grid item xs={4}></Grid>
                 <Grid item xs={4}>
-                    <ToggleSwitch storageKey={'SHOW_BAND_CONDX'} initialState={true} label='Band CONDX' longTrueText='Show Band Condx Area' longFalseText='Hide Band Condx Area' onChange={toggleShowBandCondx} />
+                    <ToggleSwitch storageKey={'SHOW_BAND_CONDX'} initialState={contextData.showBandCondx} label='Band CONDX' longTrueText='Show Band Condx Area' longFalseText='Hide Band Condx Area' onChange={toggleShowBandCondx} />
                 </Grid>
                 <Grid item xs={8}><StoredTextInput sx={{ flexGrow: 1 }} storageKey={'BAND_CONDX_HAMQSL_URL'} initialVal={'https://www.hamqsl.com/solar101pic.php'} label='HamQSL URL' extraDescription='Full URL to <a target="_blank" rel="noopener noreferrer" href="https://www.hamqsl.com/">hamqsl.com</a> embedded condx images' /></Grid>
             </Grid>

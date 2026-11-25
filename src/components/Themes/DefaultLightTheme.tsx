@@ -8,7 +8,7 @@ export const DefaultLightTheme = (): ThemeOptions => ({
         // background: { default: '#000000', paper: '#121212' },
         //text: { primary: '#f8fafc', secondary: '#94a3b8' },
         alert: {
-            main: '#E3D026',
+            main: '#aa9a0d',
             light: '#E9DB5D',
             dark: '#A29415',
             contrastText: '#242105',
@@ -17,9 +17,9 @@ export const DefaultLightTheme = (): ThemeOptions => ({
         timeOld: { main: '#b22222' },
         timeAging: { main: '#daa520' },
         timeBrandNew: { main: '#0a910a' },
-        alertBackground: { default: '#000', paper: '#fff'},
-        newRefRowBg: { main: '#25067180'},
-        newRefRowBgHighlight: { main: '#9e42b0'},
+        alertBackground: { default: '#b4ceac', paper: '#468b4c' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

@@ -17,7 +17,7 @@ export const BlueyTheme = (): ThemeOptions => ({
         timeOld: { main: '#b22222' },
         timeAging: { main: '#daa520' },
         timeBrandNew: { main: '#7fff00' },
-        alertBackground: { default: '#000', paper: '#fff' },
+        alertBackground: { default: '#0f172a', paper: '#1e293b' },
         newRefRowBg: { main: '#2b3d58' },
         newRefRowBgHighlight: { main: '#d288df' },
     },

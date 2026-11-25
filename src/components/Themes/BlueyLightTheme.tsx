@@ -8,7 +8,7 @@ export const BlueyLightTheme = (): ThemeOptions => ({
         background: { default: '#e6e6e6', paper: '#d0e1ff' },
         text: { primary: '#000000', secondary: '#bdbdbd' },
         alert: {
-            main: '#E3D026',
+            main: '#aa9a0d',
             light: '#E9DB5D',
             dark: '#A29415',
             contrastText: '#242105',
@@ -17,7 +17,7 @@ export const BlueyLightTheme = (): ThemeOptions => ({
         timeOld: { main: '#b22222' },
         timeAging: { main: '#daa520' },
         timeBrandNew: { main: '#0a910a' },
-        alertBackground: { default: '#000', paper: '#fff' },
+        alertBackground: { default: '#d0e1ff', paper: '#2676b8' },
         newRefRowBg: { main: '#25067180' },
         newRefRowBgHighlight: { main: '#9e42b0' },
     },

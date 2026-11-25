@@ -163,24 +163,31 @@ export default function AlertsArea() {
     return (
         <div>
             {(!alertHidden) &&
-                <div className='alert-area'>
+                <Box className='alert-area' sx={{
+                    borderRadius: (theme) => `${theme.shape.borderRadius}px`
+                }}>
                     <Box sx={{
                         bgcolor: 'alertBackground.default',
                         maxWidth: '600px',
                         width: '100%',
                         fontSize: 'smaller',
                         display: 'flex',
-                        padding: '2px'
+                        padding: '2px',
                     }}>
                         <InfoOutlinedIcon sx={{
                             marginLeft: '7px',
                             marginRight: '4px',
                             height: 'auto',
                             padding: '2px',
-                            color: 'rgb(184, 231, 251)'
+                            color: 'info.main'
                         }} />
                         <div className='alert-content' onClick={handleSpotClick}>
-                            <div className='alert-title'>Alert from: {alerts[activeStep]?.title}</div>
+                            <Box className='alert-title'
+                                sx={{
+                                    color: 'primary.main'
+                                }}>
+                                Alert from: {alerts[activeStep]?.title}
+                            </Box>
                             <FreqButton
                                 activator={'none'}
                                 frequency={alerts[activeStep]?.freq}
@@ -189,7 +196,11 @@ export default function AlertsArea() {
                                 displayText={alerts[activeStep]?.msg}
                                 widthSx='100%'
                                 buttonSize='small'
-                                color='alert' />
+                                color='alert'
+                                sx={{
+                                    padding: '4px 4px',
+                                    lineHeight: '1.25rem'
+                                }} />
                         </div>
                         <IconButton
                             sx={{ height: 'fit-content' }}
@@ -210,7 +221,7 @@ export default function AlertsArea() {
                     </Box>
                     <MobileStepper
                         variant="dots"
-                        color='info'
+                        color='secondary'
                         steps={alerts.length}
                         position="static"
                         activeStep={activeStep}
@@ -219,12 +230,12 @@ export default function AlertsArea() {
                             flexGrow: 1,
                             backgroundColor: 'alertBackground.paper',
                             '& .MuiMobileStepper-dotActive': {
-                                color: 'primary.main',
-                            },
+                                backgroundColor: (theme) => theme.palette.secondary.main,
+                            }
                         }}
                         nextButton={
                             <Button size="small"
-                                color='info'
+                                color='secondary'
                                 onClick={handleNext}
                                 disabled={activeStep === alerts.length - 1}>
                                 <KeyboardArrowRight sx={{ fontSize: '0.80rem' }} />
@@ -232,14 +243,14 @@ export default function AlertsArea() {
                         }
                         backButton={
                             <Button
-                                color='info'
+                                color='secondary'
                                 size="small"
                                 onClick={handleBack}
                                 disabled={activeStep === 0}>
                                 <KeyboardArrowLeft sx={{ fontSize: '0.80rem' }} />
                             </Button>
                         } />
-                </div>
+                </Box>
             }
         </div >
 
