@@ -13,13 +13,11 @@ interface ToggleSwitchProps {
 
 export default function ToggleSwitch(props: ToggleSwitchProps) {
 
-    const [value, setValue] = React.useState(props.initialState);
-
-    React.useEffect(() => {
+    const [value, setValue] = React.useState(() => {
         const valStr = window.localStorage.getItem(props.storageKey) || '0';
         const val = parseInt(valStr);
-        setValue(val == 1 ? true : false);
-    }, [])
+        return val == 1 ? true : false;
+    });
 
     return (
         <Stack alignItems={props.alignItems ?? 'left'}>
