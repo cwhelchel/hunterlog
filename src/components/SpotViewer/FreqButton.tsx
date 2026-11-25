@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Button } from '@mui/material';
+import { Button, SxProps, Theme } from '@mui/material';
 import { checkApiResponse2 } from '../Utilities/util';
 import { useAppContext } from '../AppContext';
 import { useMessageQueue } from '../MessageContext';
@@ -26,7 +26,8 @@ interface IFreqButtonProps {
     buttonSize?: ButtonSize,
     displayText?: string,
     widthSx?: string,
-    color?: ColorVariants
+    color?: ColorVariants,
+    sx?: SxProps<Theme>;
 };
 
 
@@ -87,7 +88,14 @@ export default function FreqButton(props: IFreqButtonProps) {
     return (
         <Button
             id={id}
-            sx={{ width: props.widthSx ?? '100px', height: 'fit-content' }}
+            sx={[
+                {
+                    width: props.widthSx ?? '100px',
+                    height: 'fit-con>tent',
+                },
+                // load in passed in sx props
+                ...(Array.isArray(props.sx) ? props.sx : [props.sx])
+            ]}
             variant={props.buttonVariant ?? 'contained'}
             size={props.buttonSize ?? 'medium'}
             color={buttonColor}
