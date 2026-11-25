@@ -4,7 +4,12 @@ import { DefaultTheme } from './Themes/DefaultTheme';
 import { DefaultLightTheme } from './Themes/DefaultLightTheme';
 import { BlueyTheme } from './Themes/BlueyTheme';
 import { BlueyLightTheme } from './Themes/BlueyLightTheme';
-import { AmberTerminalTheme, ClassicLightTheme, GraphiteTheme, MidnightBlueTheme, SandLightTheme, SkyLightTheme } from './Themes/AdditionalThemes';
+import { SandLightTheme } from "./Themes/SandLightTheme";
+import { SkyLightTheme } from "./Themes/SkyLightTheme";
+import { ClassicLightTheme } from "./Themes/ClassicLightTheme";
+import { GraphiteTheme } from "./Themes/GraphiteTheme";
+import { AmberTerminalTheme } from "./Themes/AmberTerminalTheme";
+import { MidnightBlueTheme } from "./Themes/MidnightBlueTheme";
 
 // // eslint-disable-next-line @typescript-eslint/no-explicit-any
 // const themes: Record<string, any> = {
