@@ -28,6 +28,8 @@ declare module '@mui/material/styles' {
         alertBackground: Palette['background'];
         newRefRowBg: Palette['primary'];
         newRefRowBgHighlight: Palette['primary'];
+        newRefBadge: Palette['primary'];
+        newBandBadge: Palette['primary'];
     }
 
     interface PaletteOptions {
@@ -39,6 +41,8 @@ declare module '@mui/material/styles' {
         alertBackground: PaletteOptions['background'];
         newRefRowBg: PaletteOptions['primary'];
         newRefRowBgHighlight: PaletteOptions['primary'];
+        newRefBadge?: PaletteOptions['primary'];
+        newBandBadge?: PaletteOptions['primary'];
     }
 }
 

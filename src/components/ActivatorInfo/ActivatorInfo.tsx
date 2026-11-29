@@ -4,7 +4,7 @@ import { ActivatorData } from '../../@types/ActivatorTypes';
 import { SpotRow } from '../../@types/Spots';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LanguageIcon from '@mui/icons-material/Language';
-import { Tooltip } from '@mui/material';
+import { Box, Tooltip, Typography } from '@mui/material';
 import TimelineIcon from '@mui/icons-material/Timeline';
 
 import './ActivatorInfo.scss'
@@ -239,9 +239,11 @@ export const ActivatorInfo = (props: IActivatorInfoProps) => {
                         )}
 
                         {cwSpeed > 0 && (
-                            <div className='activatorSpeed'>
+                            <Box className='activatorSpeed' sx={{
+                                color: 'secondary.main'
+                            }}>
                                 CW: {cwSpeed} wpm
-                            </div>
+                            </Box>
                         )}
                     </div>
                     <hr className='titleSeparator' role='separator' />
@@ -280,7 +282,16 @@ export const ActivatorInfo = (props: IActivatorInfoProps) => {
                             </p>
                         </div>
                         <div className='activatorCommentMetaData'>
-                            <span className='activatorCmtsHdg'>Activator comments:</span>
+                            <Typography component={'span'}
+                                sx={{
+                                    width: '100%',
+                                    fontSize: 'small',
+                                    fontWeight: 600,
+                                    fontStyle: 'italic',
+                                    color: 'primary.main'
+                                }}>
+                                Activator comments:
+                            </Typography>
                             <div className='activatorComments'>
                                 {actComments.map((comment) => (
                                     // eslint-disable-next-line react/jsx-key
@@ -291,7 +302,7 @@ export const ActivatorInfo = (props: IActivatorInfoProps) => {
                     </div>
                 </>
             }
-        </div>
+        </div >
     );
 }
 

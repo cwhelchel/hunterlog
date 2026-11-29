@@ -24,6 +24,8 @@ export const ClassicLightTheme = (): ThemeOptions => ({
         alertBackground: { default: '#e6f8e0', paper: '#719774' },
         newRefRowBg: { main: '#25067180' },
         newRefRowBgHighlight: { main: '#9e42b0' },
+        newRefBadge: { main: '#ec7a7a' },
+        newBandBadge: { main: '#aacc11' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

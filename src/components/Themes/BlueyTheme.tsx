@@ -7,6 +7,7 @@ export const BlueyTheme = (): ThemeOptions => ({
         secondary: { main: '#ce93d8' },
         background: { default: '#0f172a', paper: '#1e293b' },
         text: { primary: '#f8fafc', secondary: '#94a3b8' },
+        success: { main: '#2e9e5b', contrastText: '#cccccc' },
         alert: {
             main: '#E3D026',
             light: '#E9DB5D',
@@ -20,6 +21,8 @@ export const BlueyTheme = (): ThemeOptions => ({
         alertBackground: { default: '#0f172a', paper: '#1e293b' },
         newRefRowBg: { main: '#2b3d58' },
         newRefRowBgHighlight: { main: '#d288df' },
+        newRefBadge: { main: '#ec7a7a' },
+        newBandBadge: { main: '#aacc11' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

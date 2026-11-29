@@ -23,6 +23,8 @@ export const SkyLightTheme = (): ThemeOptions => ({
         alertBackground: { default: '#eef3fa', paper: '#a8b8cf' },
         newRefRowBg: { main: '#25067180' },
         newRefRowBgHighlight: { main: '#9e42b0' },
+        newRefBadge: { main: '#ec7a7a' },
+        newBandBadge: { main: '#aacc11' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

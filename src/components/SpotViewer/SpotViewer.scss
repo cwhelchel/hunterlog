@@ -68,17 +68,17 @@ xl, extra-large: 1536px
     opacity: 0.65;
 }
 
-@keyframes pulse {
+// @keyframes pulse {
 
-    0%,
-    100% {
-        background-color: rgba(37, 6, 113, 0.5);
-    }
+//     0%,
+//     100% {
+//         background-color: rgba(37, 6, 113, 0.5);
+//     }
 
-    50% {
-        background-color: #9e42b0;
-    }
-}
+//     50% {
+//         background-color: #9e42b0;
+//     }
+// }
 
 .spotviewer-row-qrt:hover {
     opacity: 1.0;

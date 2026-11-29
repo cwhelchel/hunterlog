@@ -23,6 +23,8 @@ export const GraphiteTheme = (): ThemeOptions => ({
         alertBackground: { default: '#1e1e1e', paper: '#121212' },
         newRefRowBg: { main: '#25067180' },
         newRefRowBgHighlight: { main: '#9e42b0' },
+        newRefBadge: { main: '#ec7a7a' },
+        newBandBadge: { main: '#aacc11' },
     },
     typography: {
         fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',

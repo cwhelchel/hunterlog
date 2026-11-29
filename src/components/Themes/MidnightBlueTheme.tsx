@@ -25,6 +25,8 @@ export const MidnightBlueTheme = (): ThemeOptions => ({
         alertBackground: { default: '#070d8b', paper: '#140b57' },
         newRefRowBg: { main: '#25067180' },
         newRefRowBgHighlight: { main: '#9e42b0' },
+        newRefBadge: { main: '#ec7a7a' },
+        newBandBadge: { main: '#bf821f' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

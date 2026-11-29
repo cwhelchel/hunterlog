@@ -23,6 +23,8 @@ export const AmberTerminalTheme = (): ThemeOptions => ({
         alertBackground: { default: '#14100a', paper: '#312424' },
         newRefRowBg: { main: '#25067180' },
         newRefRowBgHighlight: { main: '#9e42b0' },
+        newRefBadge: { main: '#ec7a7a' },
+        newBandBadge: { main: '#aacc11' },
     },
     typography: {
         fontFamily: '"JetBrains Mono", "Roboto Mono", "Consolas", "Courier New", monospace',

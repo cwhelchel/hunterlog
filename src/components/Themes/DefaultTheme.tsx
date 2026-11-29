@@ -4,7 +4,7 @@ export const DefaultTheme = (): ThemeOptions => ({
     palette: {
         mode: 'dark',
         primary: { main: '#008C2C' },
-        secondary: { main: '#7e0e5b' },
+        secondary: { main: '#9c1471' },
         background: { default: '#000000', paper: '#0f120f' },
         text: { primary: '#f0f0f0', secondary: '#b9b9b9' },
         alert: {
@@ -17,9 +17,11 @@ export const DefaultTheme = (): ThemeOptions => ({
         timeOld: { main: '#b22222' },
         timeAging: { main: '#daa520' },
         timeBrandNew: { main: '#7fff00' },
-        alertBackground: { default: '#133f52', paper: '#0b262e'},
-        newRefRowBg: { main: '#25067180'},
-        newRefRowBgHighlight: { main: '#9e42b0'},
+        alertBackground: { default: '#133f52', paper: '#0b262e' },
+        newRefRowBg: { main: '#25067180' },
+        newRefRowBgHighlight: { main: '#9e42b0' },
+        newRefBadge: { main: '#d9534f' },
+        newBandBadge: { main: '#aacc11' },
     },
     typography: {
         fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
