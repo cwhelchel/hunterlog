@@ -42,7 +42,8 @@ const defaultQso: Qso = {
     state: '',
     pota_ref: undefined,
     sota_ref: undefined,
-    wwff_ref: undefined
+    wwff_ref: undefined,
+    county: undefined
 }
 
 
@@ -329,13 +330,14 @@ export default function QsoEntry() {
 
 
     function onParkEntry(park: string) {
-        function updateQsoData(grid6: string, sig: string, sig_info: string, state: string) {
+        function updateQsoData(grid6: string, sig: string, sig_info: string, state: string, county: string) {
             function setLocalQso() {
                 const newQso = { ...qso };
                 newQso.gridsquare = grid6;
                 newQso.sig = sig;
                 newQso.sig_info = sig_info;
                 newQso.state = state;
+                newQso.county = county;
                 setQso(newQso);
                 return newQso;
             }
@@ -346,6 +348,7 @@ export default function QsoEntry() {
                 newCtxData.qso.sig = sig;
                 newCtxData.qso.sig_info = sig_info;
                 newCtxData.qso.state = state;
+                newCtxData.qso.county = county;
                 setData(newCtxData);
 
                 setLocalQso();
@@ -383,14 +386,26 @@ export default function QsoEntry() {
 
                     let state = '';
                     if (sig == 'POTA')
-                        state = getStateFromLocDesc(p.locationDesc)
+                        state = getStateFromLocDesc(p.locationDesc);
 
-                    updateQsoData(
-                        p.grid6,
-                        sig,
-                        p.reference,
-                        state
-                    );
+                    console.log('getting county...');
+
+                    window.pywebview.api.get_reference_county(sig, park)
+                        .then((r2: string) => {
+                            console.log('...got', r2);
+
+                            const result2 = checkApiResponse2(r2, addMessage);
+                            const cnty = result2.county as string;
+                            if (result2.success) {
+                                updateQsoData(
+                                    p.grid6,
+                                    sig,
+                                    p.reference,
+                                    state,
+                                    cnty
+                                );
+                            }
+                        });
                 });
         }
 
@@ -398,7 +413,7 @@ export default function QsoEntry() {
 
         if (park === null || park === '') {
             // clear out values
-            updateQsoData('', '', '', '');
+            updateQsoData('', '', '', '', '');
             return;
         }
 

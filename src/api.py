@@ -897,6 +897,24 @@ class JsApi:
         except Exception as ex:
             logging.error("exception updating metadata", exc_info=ex)
 
+    def get_reference_county(self, sig: str, reference: str):
+        '''
+        Returns the US county string (see ADIF spec) for a given reference.
+
+        :param str sig: the SIG id of the program
+        :param str ref: the programs reference designator string
+
+        :returns API JSON response containing. If reference has a US county,
+            the string is in county field
+        '''
+        try:
+            prog = self.programs[sig]
+            county = prog.get_county(reference)
+            return self._response(True, "", county=county)
+        except Exception as ex:
+            logging.error("error getting county", exc_info=ex)
+            return self._response(False, f"Error getting county: {reference}")
+
     def _initialize(self):
         self.extras._initialize_migration_flag()
 
