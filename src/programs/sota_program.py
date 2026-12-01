@@ -77,6 +77,8 @@ class SotaProgram(Program):
                 sota_to_add.reference.split('/')[0]
             )
 
+            sota_to_add.county = self.get_county(sota_to_add.reference)
+
             # this is sota association code
             self.regions.append(sota_to_add.locationDesc)
 
@@ -227,6 +229,10 @@ class SotaProgram(Program):
                 result[k] += 1
 
         return result
+
+    def get_county(self, ref) -> str:
+        county_str = SotaProgram.county_file.get_county_str(ref, 'SOTA')
+        return county_str
 
     def _update_ref_in_db(self, summit: Park):
         api_res = SotaApi().get_summit(summit.reference)

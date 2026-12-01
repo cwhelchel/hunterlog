@@ -244,6 +244,17 @@ class Program(ABC):
         old.referencePrefix = new_ref.referencePrefix
         old.website = new_ref.website
 
+    def get_county(self, ref) -> str:
+        '''
+        For references that have a specific US county, return it.
+        For all others, return an empty string.
+
+        :param ref: reference id
+        :return: ADIF county string '<STATE>, <COUNT>'
+        :rtype: str
+        '''
+        return ''
+
     def _inc(self, ref: str):
         ok = self.db.parks.inc_ref_hunt(ref)
         if not ok:

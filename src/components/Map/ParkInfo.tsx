@@ -16,7 +16,7 @@ export default function ParkInfo() {
     const [stats, setStats] = React.useState<ParkStats | null>(null);
     const [hunts, setHunts] = React.useState(0);
     const [newBand, setNewBand] = React.useState(false);
-    const [bandsText, setBandsText] = React.useState("");
+    //const [bandsText, setBandsText] = React.useState("");
     const { addMessage } = useMessageQueue();
 
     function onParkChange() {
@@ -41,10 +41,10 @@ export default function ParkInfo() {
         if (freq !== null || freq !== '') {
             window.pywebview.api.get_park_hunted_bands(freq, park).then((j: string) => {
                 const o = checkApiResponse2(j, addMessage);
-                const bandTxt = o.bands;
+                // const bandTxt = o.bands;
                 const nb = o.new_band;
                 setNewBand(nb);
-                setBandsText("Hunted on: " + bandTxt);
+                // setBandsText("Hunted on: " + bandTxt);
             });
         }
     }
@@ -89,7 +89,14 @@ export default function ParkInfo() {
                 )}
                 {contextData?.park?.parktypeDesc == 'SOTA SUMMIT' && (
                     <>
-                        {summitInfo()} <br />
+                        {summitInfo()}
+                        {contextData?.qso?.county !== "" && (
+                            <>
+                                <span style={{ overflow: "hidden" }}>CNTY: {contextData?.qso?.county}</span>
+                                <br />
+                            </>
+                        )}
+                        <br />
                         {parkHunts()}
                     </>
                 )}

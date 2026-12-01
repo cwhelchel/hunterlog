@@ -23,6 +23,10 @@ class HunterlogFiles():
         'file': 'hl_county_file.json',
         'source': 'https://hunterlog.us/v1/county',
         'source_date': 'https://hunterlog.us/v1/county/date',
+    }, {
+        'file': 'hl_county_sota_file.json',
+        'source': 'https://hunterlog.us/v1/sota_county',
+        'source_date': 'https://hunterlog.us/v1/sota_county/date',
     }]
 
     def __init__(self):
