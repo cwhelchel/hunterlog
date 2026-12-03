@@ -518,17 +518,20 @@ export default function QsoEntry() {
     }, [contextData.rigFreqRead]);
 
     React.useEffect(() => {
-        function handleEscapeKey(event: KeyboardEvent) {
-            if (event.code === 'Escape') {
-                handleClearClick(null);
-            }
-        }
         const swapStr = window.localStorage.getItem("SWAP_RST_ORDER") || '1';
         setIsSwapped(parseInt(swapStr) == 1 ? true : false);
+    }, []);
 
+    const handleEscapeKey = React.useCallback((event: KeyboardEvent) => {
+        if (event.code === 'Escape') {
+            handleClearClick(null);
+        }
+    }, [contextData]);
+
+    React.useEffect(() => {
         document.addEventListener('keydown', handleEscapeKey)
         return () => document.removeEventListener('keydown', handleEscapeKey)
-    }, []);
+    }, [handleEscapeKey]);
 
     const textFieldStyle: React.CSSProperties = { fontSize: 14, textTransform: "uppercase" };
     const otherOpsStyle: React.CSSProperties = { fontSize: 12, textTransform: "uppercase", color: 'orange', margin: '5px' };
