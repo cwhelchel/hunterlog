@@ -74,7 +74,7 @@ class aclog(ICat):
 
         return False
 
-    def get_vfo(self, freq: str) -> str:
+    def get_vfo(self) -> str:
         """gets the radios vfo"""        
         cmd = '<CMD><READBMF></CMD>'
         pat = r'<FREQ>(.*)<\/FREQ>'
