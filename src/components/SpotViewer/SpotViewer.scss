@@ -58,6 +58,11 @@ xl, extra-large: 1536px
     filter: grayscale(100%);
 }
 
+.spotviewer-row-hunted {
+    opacity: 0.75;
+    text-decoration: line-through;
+}
+
 // .spotviewer-row-new {
 //     //background-color: rgba(200, 159, 125, 0.35);
 //     background-color: #25067180;

@@ -400,6 +400,8 @@ export default function SpotViewer() {
             return 'spotviewer-row-qrt';
         else if (params.row.park_hunts === 0 && highlightNew)
             return 'spotviewer-row-new';
+        else if (params.row.hunted)
+            return 'spotviewer-row-hunted';
         else
             return 'spotviewer-row';
     };
