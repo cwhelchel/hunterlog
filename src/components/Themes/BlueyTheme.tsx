@@ -14,7 +14,7 @@ export const BlueyTheme = (): ThemeOptions => ({
             dark: '#A29415',
             contrastText: '#242105',
         },
-        timeNew: { main: '#008000' },
+        timeNew: { main: '#13e640' },
         timeOld: { main: '#b22222' },
         timeAging: { main: '#daa520' },
         timeBrandNew: { main: '#7fff00' },
