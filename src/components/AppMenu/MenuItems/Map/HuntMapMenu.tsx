@@ -1,12 +1,12 @@
 import * as React from 'react';
-import { Button, Checkbox, CircularProgress, FormControlLabel, Stack, Typography } from '@mui/material';
+import { Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { FeatureGroup, MapContainer, Marker, TileLayer } from 'react-leaflet';
 import { LatLngExpression } from 'leaflet';
 import { checkApiResponse2 } from '../../../Utilities/util';
 import { Qso } from '../../../../@types/QsoTypes';
 import * as L from 'leaflet';
 import 'leaflet.geodesic'; // Import the plugin
-import { DatePicker } from '@mui/x-date-pickers';
+import { DatePicker, DateValidationError, PickerChangeHandlerContext } from '@mui/x-date-pickers';
 import dayjs, { Dayjs } from 'dayjs';
 import waterMarkControl from './HlMapWaterMark';
 import HlModal2 from '../../../Common/HlModal';
@@ -41,61 +41,33 @@ const greenIcon = new L.Icon({
 export default function HuntMapMenu() {
     const { addMessage } = useMessageQueue();
     const [open, setOpen] = React.useState(false);
-    const [isLoading, setIsLoading] = React.useState(true);
     const [homePosition, setHomePosition] = React.useState<LatLngExpression>([0.0, 0.0]);
     const [markers, setMarkers] = React.useState<QsoMarker[]>([]);
+    const [qsoCount, setQsoCount] = React.useState(0);
     const mapRef = React.useRef(null);
     const featureGroupRef = React.useRef(null);
     const [showCalls, setShowCalls] = React.useState(false);
-    const savedCallback = React.useRef(showQsosOnMap);
     const [selectedDate, setSelectedDate] = React.useState<Dayjs | null>(dayjs());
     const [watermarkAdded, setWaterMarkAdded] = React.useState(false);
 
     const handleOpen = () => {
         getHomePosition();
-        getQsoMarkers();
+        getQsoMarkers(selectedDate);
         setOpen(true);
     }
+
     const handleClose = () => {
         setMarkers([]);
         clearMarkerLayer();
         setOpen(false);
         setWaterMarkAdded(false);
-        setIsLoading(true);
     }
-
-    React.useEffect(() => {
-        savedCallback.current = showQsosOnMap
-    }, [showQsosOnMap, homePosition, markers, selectedDate]);
-
-    React.useEffect(() => {
-        setMarkers([]);
-        clearMarkerLayer();
-        getQsoMarkers();
-    }, [selectedDate]);
 
     // this is the only way to get shit drawn of this fuck ass map
     React.useEffect(() => {
         console.log('effected markers', markers, featureGroupRef.current, mapRef.current);
         renderMapStuff();
     }, [showCalls]);
-
-    React.useEffect(() => {
-        // This code runs only once after the initial render
-        let timerId: number = -1;
-        if (open) {
-            timerId = setTimeout(() => {
-                console.log('This message appears after a 2-second delay on first render!');
-                savedCallback.current();
-            }, 3000);
-        }
-
-        // Cleanup function to clear the timer if the component unmounts
-        return () => {
-            if (timerId > 0)
-                clearTimeout(timerId);
-        };
-    }, [open]);
 
     function getHomePosition() {
         // get home QTH as LL
@@ -122,40 +94,46 @@ export default function HuntMapMenu() {
         });
     }
 
-    async function getQsoMarkers() {
-        const newMarkers = [...markers];
-        newMarkers.length = 0;
+    async function convertToMarkers(qsos: Qso[]) {
+        const res = qsos.map(async (qso) => {
+            const call = qso.call;
+            const grid = qso.gridsquare;
+            const res = await window.pywebview.api.grid_to_ll(grid);
+            const gridObj = checkApiResponse2(res, addMessage);
+            const lat = parseFloat(gridObj['latitude']);
+            let lon = parseFloat(gridObj['longitude']);
+            //console.log('marker', call, lat, lon);
+            lon = L.Util.wrapNum(lon, [0, 360], true);
+            return { callsign: call, position: [lat, lon] };
+        });
 
+        return Promise.all(res);
+    }
+
+    function getQsoMarkers(dt: dayjs.Dayjs | null) {
         if (window.pywebview === undefined || window.pywebview.api === undefined)
             return;
 
         // toISOString converts it to UTC. api must convert back to local
-        const d = selectedDate?.toISOString();
-        // console.log('date to look for', d);
+        const d = dt?.toISOString();
 
-        const q = await window.pywebview.api.get_daily_qsos(d);
-
-        const x = checkApiResponse2(q, addMessage);
-        if (x.success) {
-            //console.log('qsos', x.qsos);
-            const t = JSON.parse(x.qsos) as Qso[];
-            t.forEach(async (qso) => {
-                const call = qso.call;
-                const grid = qso.gridsquare;
-                const res = await window.pywebview.api.grid_to_ll(grid);
-                const gridObj = checkApiResponse2(res, addMessage);
-                const lat = parseFloat(gridObj['latitude']);
-                let lon = parseFloat(gridObj['longitude']);
-                //console.log('marker', call, lat, lon);
-
-                lon = L.Util.wrapNum(lon, [0, 360], true);
-
-                newMarkers.push({ callsign: call, position: [lat, lon] });
+        window.pywebview.api.get_daily_qsos(d)
+            .then(async (q: string) => {
+                const x = checkApiResponse2(q, addMessage);
+                if (x.success) {
+                    // console.log('qsos', x.qsos);
+                    const t = JSON.parse(x.qsos) as Qso[];
+                    const newMarkers = await convertToMarkers(t);
+                    // console.log('newMarkers', newMarkers, newMarkers.length);
+                    // console.log('newMarkers', newMarkers.length);
+                    setQsoCount(newMarkers.length);
+                    setMarkers(newMarkers);
+                } else {
+                    console.log('newMarkers failed');
+                    setMarkers([]);
+                    setQsoCount(0);
+                }
             });
-
-        }
-        //console.log('newMarkers', newMarkers);
-        setMarkers(newMarkers);
     }
 
     function renderMapStuff(): void {
@@ -190,20 +168,43 @@ export default function HuntMapMenu() {
             new L.Geodesic([homePosition, dx], options)
                 .addTo(featureGroupRef.current!);
         });
+
+        // force refresh
+        if (mapRef.current) {
+            (mapRef.current! as L.Map).invalidateSize();
+        }
     }
 
     function clearMarkerLayer() {
+        console.log('clearMarkerLayer', featureGroupRef.current, mapRef.current);
+
         if (featureGroupRef.current) {
             (featureGroupRef.current as L.FeatureGroup).clearLayers();
         }
     }
 
-    function showQsosOnMap(): void {
-        setIsLoading(false);
-        // console.log('showQsosOnMap', mapRef.current);
-        (mapRef.current! as L.Map).setView(homePosition, 4);
-        renderMapStuff();
-    }
+    React.useEffect(() => {
+        // markers were updated, so we need to render them on the map
+        if (mapRef.current) {
+            (mapRef.current! as L.Map).setView(homePosition, 4);
+            renderMapStuff();
+        }
+    }, [markers]);
+
+    const handleDateChange = React.useCallback(
+        (newValue: Dayjs | null, _context: PickerChangeHandlerContext<DateValidationError>) => {
+            console.log('setting date', newValue);
+
+            console.log('handleDateChange', newValue);
+            setSelectedDate(newValue);
+            getQsoMarkers(newValue);
+            
+            // if (context.validationError == null) {
+            //     console.log('Valid date selected:', newValue?.format('YYYY-MM-DD'));
+            // }
+        },
+        [featureGroupRef, mapRef, homePosition, watermarkAdded, showCalls, markers]
+    );
 
     return (
         <>
@@ -227,24 +228,19 @@ export default function HuntMapMenu() {
                     </div>
                 </div>
 
-                {isLoading ? (
-                    <Stack direction={'row'} gap={5} justifyContent={'center'} alignItems={'center'}>
-                        <CircularProgress />
-                        <Typography color='primary.main'>Loading...</Typography>
-                    </Stack>
-                ) : (
-                    <Stack marginY={'5px'} direction={'row'} gap={3} justifyContent={'center'} alignItems={'center'}>
-                        <DatePicker
-                            label="Select Date"
-                            value={selectedDate}
-                            onChange={(newValue) => { console.log('setting date', newValue); setSelectedDate(newValue); }} />
-                        <Button variant='contained' onClick={() => showQsosOnMap()} >Show QSOs</Button>
-                        <FormControlLabel
-                            label="Show Calls"
-                            control={<Checkbox checked={showCalls} onChange={(e) => setShowCalls(e.target.checked)} />}
-                        />
-                    </Stack>
-                )}
+                <Stack marginY={'5px'} direction={'row'} gap={3} justifyContent={'center'} alignItems={'center'}>
+                    <DatePicker
+                        label="Select Date"
+                        value={selectedDate}
+                        onChange={handleDateChange} />
+                    <FormControlLabel
+                        label="Show Calls"
+                        control={<Checkbox checked={showCalls} onChange={(e) => setShowCalls(e.target.checked)} />}
+                    />
+                    <Typography component="span">
+                        <small>{qsoCount} QSOs on {selectedDate?.format('YYYY-MM-DD')}</small>
+                    </Typography>
+                </Stack>
 
                 {/* Make sure you set the height and width of the map container otherwise the map won't show */}
                 <MapContainer
