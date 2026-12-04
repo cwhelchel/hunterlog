@@ -1,18 +1,17 @@
 import * as React from 'react';
 import Button from '@mui/material/Button';
 import { useGridApiContext, gridFilteredSortedRowIdsSelector, useGridSelector, GridRowId } from '@mui/x-data-grid';
-import { useConfigContext } from '../AppMenu/MenuItems/SettingsMenu/Config/ConfigContextProvider';
 import { checkApiResponse2, showWarningToast } from '../Utilities/util'
 import { useAppContext } from '../AppContext';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutline';
 import LoopIcon from '@mui/icons-material/Loop';
 import { styled, keyframes } from '@mui/system';
 import { useMessageQueue } from '../MessageContext';
+import { Box, Tooltip } from '@mui/material';
 
 export default function ScanButton() {
     const apiRef = useGridApiContext();
     const filteredIds = useGridSelector(apiRef, gridFilteredSortedRowIdsSelector);
-    const { config } = useConfigContext();
     const { contextData, setData, setLastQsyBtnId } = useAppContext();
     const { addMessage } = useMessageQueue();
     const [isScanning, setIsScanning] = React.useState(false);
@@ -22,6 +21,7 @@ export default function ScanButton() {
 
     const [waitTime, setWaitTime] = React.useState(5000); // 5 * 1000
     const [skipModes, setSkipModes] = React.useState(['']);
+
 
     React.useEffect(() => {
         if (window.pywebview !== undefined && window.pywebview.api !== null)
@@ -50,9 +50,8 @@ export default function ScanButton() {
                 }
             });
         };
-
-
     }, []);
+
 
     React.useEffect(() => {
         console.log("isScanning state changed to:", isScanning);
@@ -106,7 +105,6 @@ export default function ScanButton() {
                     return;
                 }
 
-
                 // remove modes we dont want in scan list
                 console.log("skip modes:", skipModes);
                 const filteredRows = currentIds.filter(id => {
@@ -123,27 +121,7 @@ export default function ScanButton() {
 
                 const nextId = filteredRows[nextIndex];
                 console.log("Scanning to row:", nextIndex, "ID:", nextId);
-                if (nextId) {
-                    apiRef.current.setRowSelectionModel([nextId]);
-                    console.log("Set selection model to:", [nextId]);
-                    const row = apiRef.current.getRow(nextId);
-                    if (row && window.pywebview?.api) {
-                        console.log("QSY to:", row.frequency, row.mode);
-
-                        // Update qsyButtonId so FreqButton changes color
-                        const actId = [row.activator, row.frequency, row.mode].join("|");
-                        const buttonId = actId + '==scan';
-                        setLastQsyBtnId(buttonId);
-
-                        // Update contextData.spotId to trigger HandleSpotRowClick
-                        // This loads the park/activator info at the top of the screen
-                        const newCtxData = { ...contextData };
-                        newCtxData.spotId = nextId as number;
-                        setData(newCtxData);
-
-                        window.pywebview.api.cat.qsy_to(row.frequency, row.mode);
-                    }
-                }
+                goToRowId(nextId);
 
             }, waitTime);
         }
@@ -180,6 +158,83 @@ export default function ScanButton() {
         }
     };
 
+    function goToRowId(nextId: GridRowId) {
+        if (nextId) {
+            apiRef.current.setRowSelectionModel([nextId]);
+            console.log("Set selection model to:", [nextId]);
+            const row = apiRef.current.getRow(nextId);
+            if (row && window.pywebview?.api) {
+                console.log("QSY to:", row.frequency, row.mode);
+
+                // Update qsyButtonId so FreqButton changes color
+                const actId = [row.activator, row.frequency, row.mode].join("|");
+                const buttonId = actId + '==scan';
+                setLastQsyBtnId(buttonId);
+
+                // Update contextData.spotId to trigger HandleSpotRowClick
+                // This loads the park/activator info at the top of the screen
+                const newCtxData = { ...contextData };
+                newCtxData.spotId = nextId as number;
+                setData(newCtxData);
+
+                window.pywebview.api.cat.qsy_to(row.frequency, row.mode);
+            }
+        }
+    }
+
+    const handleKeyDown = React.useCallback((event: KeyboardEvent) => {
+        if (event.ctrlKey && event.key === 'ArrowRight') {
+            event.preventDefault();
+            handleNextClick();
+        } else if (event.ctrlKey && event.key === 'ArrowLeft') {
+            event.preventDefault();
+            handlePrevClick();
+        }
+    }, [contextData, apiRef]);
+
+    React.useEffect(() => {
+        document.addEventListener('keydown', handleKeyDown)
+        return () => document.removeEventListener('keydown', handleKeyDown)
+    }, [handleKeyDown]);
+
+    function handlePrevClick() {
+        const ids = gridFilteredSortedRowIdsSelector(apiRef);
+        const startIdx = getStartIdx(ids);
+        let prevIdx = startIdx - 1;
+        if (prevIdx < 0) {
+            prevIdx = ids.length - 1;
+        }
+        setScanIndex(prevIdx);
+        const gotoId = ids[prevIdx];
+        goToRowId(gotoId);
+    }
+
+    function handleNextClick() {
+        const ids = gridFilteredSortedRowIdsSelector(apiRef);
+        const startIdx = getStartIdx(ids);
+        let nextIndex = startIdx + 1;
+        if (nextIndex >= ids.length) {
+            nextIndex = 0;
+        }
+        setScanIndex(nextIndex);
+        const gotoId = ids[nextIndex];
+        goToRowId(gotoId);
+    }
+
+    function getStartIdx(ids: GridRowId[]) {
+        const selected = apiRef.current.getSelectedRows();
+        let startIdx = 0;
+        if (selected.size > 0) {
+            const id = selected.keys().next().value;
+            const idx = ids.indexOf(id as GridRowId);
+            if (idx !== -1)
+                startIdx = idx;
+            else
+                startIdx = scanIndex;
+        }
+        return startIdx;
+    }
+
     const disabled = filteredIds.length <= 1;
 
     // 1. Define the keyframes animation
@@ -197,15 +252,41 @@ export default function ScanButton() {
     });
 
     return (
-        <Button
-            variant="contained"
-            size='small'
-            color={isScanning ? "secondary" : "primary"}
-            onClick={handleScanClick}
-            disabled={disabled}
-            startIcon={isScanning ? <SpinningIcon /> : <PlayCircleOutlineIcon />}
-        >
-            {isScanning ? "Stop" : "Scan"}
-        </Button>
+        <Box display={'flex'} flexDirection={'row'}>
+            <Tooltip title={'Prev Spot, Ctrl + left arrow'}>
+                <Button
+                    sx={{
+                        minWidth: 'unset',
+                        px: 1
+                    }}
+                    size='small'
+                    onClick={handlePrevClick}
+                    color='primary'>
+                    &lt;
+                </Button>
+            </Tooltip>
+            <Button
+                variant="contained"
+                size='small'
+                color={isScanning ? "secondary" : "primary"}
+                onClick={handleScanClick}
+                disabled={disabled}
+                startIcon={isScanning ? <SpinningIcon /> : <PlayCircleOutlineIcon />}
+            >
+                {isScanning ? "Stop" : "Scan"}
+            </Button>
+            <Tooltip title={'Next Spot, Ctrl + right arrow'}>
+                <Button
+                    sx={{
+                        minWidth: 'unset',
+                        px: 1
+                    }}
+                    size='small'
+                    onClick={handleNextClick}
+                    color='primary'>
+                    &gt;
+                </Button>
+            </Tooltip>
+        </Box>
     );
 }
