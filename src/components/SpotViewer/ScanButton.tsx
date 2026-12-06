@@ -189,12 +189,15 @@ export default function ScanButton() {
         } else if (event.ctrlKey && event.key === 'ArrowLeft') {
             event.preventDefault();
             handlePrevClick();
+        } else if (event.ctrlKey && event.code === 'Space') {
+            event.preventDefault();
+            handleScanClick();
         }
-    }, [contextData, apiRef]);
+    }, [contextData, apiRef, isScanning, scanIndex, waitTime, skipModes]);
 
     React.useEffect(() => {
-        document.addEventListener('keydown', handleKeyDown)
-        return () => document.removeEventListener('keydown', handleKeyDown)
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
     }, [handleKeyDown]);
 
     function handlePrevClick() {
