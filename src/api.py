@@ -152,7 +152,7 @@ class JsApi:
 
         # if we cant get a lock return null
         logging.debug('getting lock for qso from spot')
-        if not self.lock.acquire(timeout=4.00):
+        if not self.lock.acquire(timeout=10.00):
             # self.db.session.rollback()
             # [cmw] when we get in this segment, HL doesn't recover without
             # refresh. maybe we add some way to fiddle w/ timeout value. idk
