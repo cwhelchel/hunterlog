@@ -106,12 +106,12 @@ class SpotQuery:
         # test data
         test = Spot()
         test.spotId = int(time.time())
-        test.spot_source = 'POTA'
-        test.activator = "N9FZ"
-        test.reference = "K-TEST"
+        test.spot_source = 'SOTA'
+        test.activator = "KX0R"
+        test.reference = "W4G/HC-001"
         test.grid4 = "FL31"
         test.grid6 = "FL31vt"
-        test.spotTime = datetime.datetime.utcnow()
+        test.spotTime = datetime.now(timezone.utc)
         test.spotter = "HUNTER-LOG"
         test.mode = "CW"
         test.locationDesc = "TC-TC"
@@ -137,7 +137,7 @@ class SpotQuery:
         test_cmt.comments = "{this is a test} {With: N0CALL,W1AW} {Also: US-9798,US-1234}"  # NOQA
         test_cmt.source = "test"
         test_cmt.band = "40m"
-        test_cmt.spotTime = datetime.datetime.now()
+        test_cmt.spotTime = datetime.now(timezone.utc)
         self.session.add(test_cmt)
         self.session.commit()
 
