@@ -39,7 +39,8 @@ export interface UserConfig {
     wsjtx_udp_port: number,
     wsjtx_fwd_remote_logger: boolean,
     max_spot_age: number,
-    enable_wavelog_int: boolean
+    enable_wavelog_int: boolean,
+    qrz_username: string
 }
 
 export interface ConfigVer2 {

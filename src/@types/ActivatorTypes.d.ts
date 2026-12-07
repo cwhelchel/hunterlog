@@ -10,6 +10,8 @@ export interface ActivatorData {
     endorsements: number;
     awards: number;
     updated: string;
+    is_qrz: boolean;
+    qrz_img: string
 }
 
 //{"activations": 54, "parks": 13, "qsos": 2070}

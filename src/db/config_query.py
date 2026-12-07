@@ -403,6 +403,15 @@ class ConfigQuery:
             'group': 'wavelog',
             'enabled': 'True',
             'editable': 'True'
+        },
+        {
+            'key': 'qrz_username',
+            'val': '',
+            'type': 'string',
+            'description': 'QRZ.com username for logins',
+            'group': 'qrz',
+            'enabled': 'True',
+            'editable': 'True'
         }
     ]
 

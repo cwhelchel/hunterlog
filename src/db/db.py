@@ -30,7 +30,7 @@ logging = L.getLogger(__name__)
 # L.getLogger('sqlalchemy.engine').setLevel(L.INFO)
 
 
-VER_FROM_ALEMBIC = 'd5f0a4dc515c'
+VER_FROM_ALEMBIC = 'ad083738e9d4'
 '''
 This value indicates the version of the DB scheme the app is made for.
 
@@ -193,7 +193,7 @@ class DataBase:
         self.session.execute(sa.text('DELETE FROM spots;'))
         self.session.execute(sa.text('DELETE FROM comments;'))
 
-        # self._sq.insert_test_spot()  # testing code
+        self._sq.insert_test_spot()  # testing code
         # self._aq.insert_test_alert()  # testing alerts
 
         self.session.commit()
@@ -211,6 +211,23 @@ class DataBase:
 
         self.session.commit()
         return x.activator_id
+
+    def add_activator_from_qrz(self, qrz_data):
+        logging.debug('adding activator from qrz data')
+        x = self.get_activator(qrz_data['callsign'])
+        logging.debug(f'activator should be None. activator: {x}')
+        if x is not None:
+            # why we here? activator row already exists
+            return
+
+        to_add = Activator()
+        to_add.is_qrz = True
+        to_add.callsign = qrz_data['callsign']
+        to_add.qth = qrz_data.get('addr')
+        to_add.qrz_img = qrz_data.get('image')
+        to_add.name = qrz_data.get('name')
+        self.session.add(to_add)
+        self.session.commit()
 
     def get_spot_comments(self, activator, park: str) -> List[SpotComment]:
         return self.session.query(SpotComment) \

@@ -90,9 +90,12 @@ export default function AppMenu() {
 
             const y = window.pywebview.api.get_activator_stats(call);
             y.then((actStr: string) => {
-                const actObj: ActivatorData = JSON.parse(actStr) as ActivatorData;
-                const url = getGravatarUrl(actObj.gravatar);
-                setGravatar(url);
+                const res = checkApiResponse2(actStr, addMessage);
+                if (res.success) {
+                    const actObj: ActivatorData = JSON.parse(res.activator) as ActivatorData;
+                    const url = getGravatarUrl(actObj.gravatar);
+                    setGravatar(url);
+                }
             });
         });
     };

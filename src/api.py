@@ -1,6 +1,7 @@
 import json
 import time
-from typing import Any
+from typing import Any, Union
+import keyring
 import webview
 import logging as L
 import datetime
@@ -30,6 +31,7 @@ from programs import Program, SotaProgram, WwffProgram, PotaProgram, WwbotaProgr
 from utils.distance import Distance
 from utils.adif import AdifLog
 from utils.metadata import Metadata
+from utils.qrz_lookups import lookup_callsign
 from utils.wavelog import get_stations
 from utils.pywebview_util import call_js, call_js_param
 from version import __version__
@@ -197,13 +199,29 @@ class JsApi:
 
     def get_activator_stats(self, callsign):
         # logging.debug("getting activator stats...")
-        ac = self._get_activator(callsign)
+        ac = self._get_activator_pota(callsign)
+        if ac is None:
+            # here there is no POTA activator info. probably no POTA
+            # account. use QRZ.com fallback if configured
+            logging.info(f"POTA callsign {callsign} not found. Trying qrz.com")
+            ac = self._get_activator_qrz(callsign)
+            if ac == -1:
+                return self._response(
+                    False,
+                    "QRZ.com lookup failed",
+                    transient=True)
+            elif ac == 0:
+                # not an error condition
+                return self._response(True, '', no_qrz_password=True)
+
         if ac is None:
             return self._response(
                 False,
-                f"POTA account for {callsign} not found",
+                f"{callsign} not found",
                 transient=True)
-        return ActivatorSchema().dumps(ac)
+
+        actx = ActivatorSchema().dumps(ac)
+        return self._response(True, '', activator=actx)
 
     def get_activator_hunts(self, callsign):
         logging.debug("getting hunt count stats...")
@@ -915,6 +933,16 @@ class JsApi:
             logging.error("error getting county", exc_info=ex)
             return self._response(False, f"Error getting county: {reference}")
 
+    def store_qrz_password(self, username: str, password: str):
+        try:
+            if password is not None:
+                keyring.set_password('hl_qrz', username, password)
+            else:
+                keyring.delete_password('hl_qrz', username)
+        except Exception as e:
+            logging.error('Error setting password in keyring', exc_info=e)
+            return self._response(False, 'Error saving password')
+
     def _initialize(self):
         self.extras._initialize_migration_flag()
 
@@ -1003,10 +1031,44 @@ class JsApi:
         return self._response(
             True, "Park Data updated successfully", persist=True)
 
-    def _get_activator(self, callsign: str) -> Activator:
-        ''''
-        Gets the activator model from the db or pulls the data to create a
-        new one or update and old one.
+    def _get_activator_qrz(self, callsign: str) -> Union[Activator, int]:
+        '''
+        Attempts to use the qrz.com lookup service to get build an activator
+        row in the database.
+
+        qrz.com subscription required for full info.
+
+        :returns Activator | int: object or int indicating status: 0 for no qrz
+            password found, or -1 for exception during lookup
+        '''
+
+        logging.debug("_get_activator_qrz")
+
+        user = self.db.config.get_value('qrz_username')
+
+        pw = keyring.get_password('hl_qrz', user)
+
+        if pw is None:
+            logging.debug('qrz.com password is not set. skipping lookup')
+            return 0
+
+        try:
+            callsign_data = lookup_callsign(user, pw, callsign)
+            if callsign_data:
+                logging.debug(f"callsign lookup data: {callsign_data}")
+                with self.lock:
+                    self.db.add_activator_from_qrz(callsign_data)
+                return self.db.get_activator(callsign)
+        except Exception as e:
+            logging.error('error looking up callsign via qrz.com', exc_info=e)
+            return -1
+
+    def _get_activator_pota(self, callsign: str) -> Activator:
+        '''
+        Gets the activator model from the db or pulls the data from the POTA
+        API to create a new row (or update and old one).
+
+        :returns Activator: object or None if no POTA account is found
         '''
         def update():
             logging.info("activator needs update from POTA API...")
@@ -1022,7 +1084,11 @@ class JsApi:
             return update()
         else:
             # check timestamp
-            if (datetime.datetime.utcnow() - ac.updated > timedelta(days=1)):
+            now = datetime.datetime.now(datetime.timezone.utc)
+            last_upd: datetime.datetime = ac.updated
+            last_upd = last_upd.replace(tzinfo=datetime.timezone.utc)
+            if (now - last_upd > timedelta(days=7)):
+                logging.debug(f"activator info is old. last: {last_upd}")
                 return update()
 
         return ac

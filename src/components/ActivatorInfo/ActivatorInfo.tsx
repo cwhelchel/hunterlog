@@ -27,14 +27,20 @@ const defaultActData: ActivatorData = {
     hunter: { parks: 0, qsos: 0 },
     endorsements: 0,
     awards: 0,
-    updated: '1970-01-01T00:00:00'
+    updated: '1970-01-01T00:00:00',
+    is_qrz: false,
+    qrz_img: ''
 }
 
-const getUserAvatarURL = (md5: string) => {
-    if (!md5) return '';
+const getUserAvatarURL = (actx: ActivatorData) => {
+    if (actx.is_qrz)
+        return actx.qrz_img;
 
+    const md5 = actx.gravatar;
+    if (!md5) return '';
     return `https://gravatar.com/avatar/${md5}?d=identicon`;
 };
+
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const ActivatorInfo = (props: IActivatorInfoProps) => {
@@ -85,31 +91,26 @@ export const ActivatorInfo = (props: IActivatorInfoProps) => {
         if (actCall !== null && actCall !== '') {
             const q = window.pywebview.api.get_activator_stats(actCall);
 
-            q.then((r: string) => {
-                if (r === null) {
-                    // not pota account add some dummy stuff just to display
-                    // something
-                    const dummy = { ...defaultActData };
-                    dummy.callsign = actCall;
-                    dummy.qth = 'No POTA account'
-                    setActivator(dummy);
-                    setActComments([]);
-                    return;
-                }
+            // add some dummy stuff just to display something
+            const dummy = { ...defaultActData };
+            dummy.callsign = actCall;
+            dummy.qth = 'Callsign lookup failed'
 
+            q.then((r: string) => {
                 const j = checkApiResponse2(r, addMessage);
                 if (j.success == false) {
-                    // not pota account add some dummy stuff just to display
-                    // something
-                    const dummy = { ...defaultActData };
-                    dummy.callsign = actCall;
-                    dummy.qth = 'No POTA account'
                     setActivator(dummy);
                     return;
                 }
 
-                //console.log(`parsing activator data: ${r}`);
-                const x = JSON.parse(r) as ActivatorData;
+                if (j.no_qrz_password) {
+                    // qrz password not set. not an error
+                    dummy.qth = 'missing password for qrz.com lookups'
+                    setActivator(dummy);
+                    return;
+                }
+
+                const x = JSON.parse(j.activator) as ActivatorData;
                 console.log('activator data', x);
                 setActivator(x);
             });
@@ -249,17 +250,31 @@ export const ActivatorInfo = (props: IActivatorInfoProps) => {
                     <hr className='titleSeparator' role='separator' />
                     <div className='activatorData'>
                         <div className='activatorBasics'>
-                            <img src={getUserAvatarURL(activator?.gravatar)} style={{ float: "left", width: "80px", height: "80px" }} />
+                            <img src={getUserAvatarURL(activator)} style={{ float: "left", width: "80px", height: "80px" }} />
 
                             <p style={{ margin: '5px', marginRight: '15px' }}>
                                 <span>{activator?.qth}</span>
                                 <br />
                                 {activator.activator_id !== 0 && (
                                     <>
-                                        <span><em>{activator?.activator.activations} activations {activator?.activator.parks} parks {activator?.activator.qsos} qsos</em></span>
-                                        <br />
-                                        <span><em>Hunted {activator?.hunter.parks} parks {activator?.hunter.qsos} qsos</em></span>
-                                        <br />
+                                        {!activator.is_qrz ? (
+                                            <>
+                                                <span><em>{activator?.activator?.activations} activations {activator?.activator?.parks} parks {activator?.activator?.qsos} qsos</em></span>
+                                                <br />
+                                                <span><em>Hunted {activator?.hunter?.parks} parks {activator?.hunter?.qsos} qsos</em></span>
+                                                <br />
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Typography component={'span'} sx={{
+                                                    color: 'text.secondary',
+                                                    fontSize: 'small',
+                                                    fontWeight: 400,
+                                                    fontStyle: 'italic',
+                                                }}>data from qrz.com</Typography>
+                                                <br />
+                                            </>
+                                        )}
                                         <span><em>You have {huntCount} QSOs with {activator?.callsign}</em></span>
                                         <br />
                                     </>

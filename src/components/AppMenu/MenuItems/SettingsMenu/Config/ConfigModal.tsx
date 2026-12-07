@@ -16,6 +16,7 @@ import ProgramSettingsTab from './ProgramSettingsTab';
 import HlModal2 from '../../../../Common/HlModal';
 import WsjtxSettingsTab from './WsjtxSettingsTab';
 import DisplaySettingsTab from './DisplaySettingsTab';
+import QrzSettingsTab from './QrzSettingsTab';
 
 
 const def2: ConfigVer2[] = [];
@@ -74,9 +75,9 @@ export default function ConfigModal() {
             loadDbCfg();
             window.pywebview.api.set_user_config2(JSON.stringify(config2));
             setOpen(false);
-            
+
             // on linux location reload breaks the js api bridge. wrap it in a delay
-            setTimeout(() => {window.location.reload();}, 1000);
+            setTimeout(() => { window.location.reload(); }, 1000);
             // window.location.reload();
         }
     };
@@ -138,6 +139,7 @@ export default function ConfigModal() {
         config.wsjtx_fwd_remote_logger = Number(getVar(cfg2, 'wsjtx_fwd_remote_logger')) != 0;
         config.max_spot_age = Number(getVar(cfg2, 'max_spot_age'));
         config.enable_wavelog_int = Number(getVar(cfg2, 'enable_wavelog_int')) != 0;
+        config.qrz_username = getVar(cfg2, 'qrz_username');
         setConfig(config);
     }
 
@@ -180,6 +182,7 @@ export default function ConfigModal() {
         setVar(config2, "wsjtx_fwd_remote_logger", config.wsjtx_fwd_remote_logger.toString());
         setVar(config2, "max_spot_age", config.max_spot_age.toString());
         setVar(config2, "enable_wavelog_int", config.enable_wavelog_int.toString());
+        setVar(config2, "qrz_username", config.qrz_username);
         setConfig2(config2);
     }
 
@@ -220,6 +223,7 @@ export default function ConfigModal() {
                     <Tab label={'Programs'} {...a11yProps(4)} />
                     <Tab label={'Scanning'} {...a11yProps(5)} />
                     <Tab label={'WSJT-X'} {...a11yProps(6)} />
+                    <Tab label={'QRZ.com'} {...a11yProps(7)} />
                 </Tabs>
 
                 <CustomTabPanel value={value} index={0}>
@@ -242,6 +246,9 @@ export default function ConfigModal() {
                 </CustomTabPanel>
                 <CustomTabPanel value={value} index={6}>
                     <WsjtxSettingsTab />
+                </CustomTabPanel>
+                <CustomTabPanel value={value} index={7}>
+                    <QrzSettingsTab />
                 </CustomTabPanel>
 
                 <Divider aria-hidden="true" />

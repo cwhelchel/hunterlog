@@ -24,6 +24,8 @@ class Activator(Base):
     awards = sa.Column(sa.Integer)
     updated = sa.Column(sa.TIMESTAMP, server_default=sa.func.now(),
                         onupdate=sa.func.current_timestamp())
+    is_qrz = sa.Column(sa.Boolean, default=False)
+    qrz_img = sa.Column(sa.String, nullable=True)
 
     def __repr__(self):
         return "<activator(id={self.activator_id!r})>".format(self=self)
