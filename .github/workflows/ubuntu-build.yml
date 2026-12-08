@@ -46,7 +46,7 @@ jobs:
 
     - name: Build deb package
       run: |
-        ./packaging/build-deb.sh
+        ./install/ubuntu/build-deb.sh
 
     - name: Upload deb file
       uses: actions/upload-artifact@v4
