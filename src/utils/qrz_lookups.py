@@ -22,12 +22,13 @@ def lookup_callsign(user: str, password: str, callsign: str):
         result = qrz.search(callsign)
 
         s = result.address.state if result.address.state is not None else ''
+        i = result.image.url if result.image is not None else None
 
         return {
             'callsign': result.callsign,
             'name': result.name.formatted_name,
             'addr': f'{result.address.city}, {s} {result.address.country}',
-            'image': result.image.url
+            'image': i
         }
     except Exception as e:
         log.error("Error occurred while looking up callsign", exc_info=e)
