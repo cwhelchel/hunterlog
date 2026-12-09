@@ -181,7 +181,7 @@ class ConfigQuery:
         },
         {
             'key': 'enabled_programs',
-            'val': json.dumps({"POTA": True, "SOTA": True, 'WWFF': True, 'WWBOTA': True}),  # NOQA E501
+            'val': json.dumps({"POTA": True, "SOTA": True, 'WWFF': True, 'WWBOTA': True, 'WHOTA': True}),  # NOQA E501
             'type': 'json',
             'description': 'List of programs that are enabled',
             'group': 'general',
@@ -412,7 +412,16 @@ class ConfigQuery:
             'group': 'qrz',
             'enabled': 'True',
             'editable': 'True'
-        }
+        },
+        {
+            'key': 'available_programs',
+            'val': json.dumps(["POTA", "SOTA", 'WWFF', 'WWBOTA', 'WHOTA']),
+            'type': 'json',
+            'description': 'List of programs that HL supports. New ones that are added are appended to user enabled_programs',  # NOQA E501
+            'group': 'internal',
+            'enabled': 'True',
+            'editable': 'False'
+        },
     ]
 
     def __init__(self, session: scoped_session):
@@ -437,7 +446,7 @@ class ConfigQuery:
             return self._str_to_bool(x.val)
         elif x.type == 'json':
             yyy = json.loads(x.val)
-            logging.debug(yyy)
+            # logging.debug(yyy)
             return yyy
         else:
             logging.warning(f"unknown type: {x.type} for key {k}")
@@ -575,6 +584,19 @@ class ConfigQuery:
 
                     add = cs.load(def_val, session=self.session)
                     self.session.add(add)
+
+            progs = self.get_value('available_programs')
+            user_progs = self.get_value('enabled_programs')
+
+            logging.debug('checking user progs against available progs')
+            logging.debug(f'user progs {user_progs} HL {progs}')
+
+            for p in progs:
+                if p not in user_progs.keys():
+                    logging.debug(f'adding {p} to user progs')
+                    user_progs[p] = True
+
+            self.set_value('enabled_programs', json.dumps(user_progs))
 
             self.session.commit()
 

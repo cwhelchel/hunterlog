@@ -28,6 +28,7 @@ from loggers import LoggerInterface
 from loggers.logger_interface import LoggerParams
 from programs.apis import PotaApi
 from programs import Program, SotaProgram, WwffProgram, PotaProgram, WwbotaProgram, NoProgram  # NOQA
+from programs.whota_program import WhotaProgram
 from utils.distance import Distance
 from utils.adif import AdifLog
 from utils.metadata import Metadata
@@ -49,6 +50,7 @@ class JsApi:
             "SOTA": SotaProgram(self.db),
             "WWFF": WwffProgram(self.db),
             "WWBOTA": WwbotaProgram(self.db),
+            "WHOTA": WhotaProgram(self.db),
             '': NoProgram(self.db)
         }
         self.seen_regions = [""]
@@ -960,6 +962,7 @@ class JsApi:
         start = time.perf_counter()
 
         max_age: int = self.db.config.get_value("max_spot_age")
+        p_cfg = self._get_program_cfg()
 
         try:
             logging.info("acquiring lock for update")
@@ -967,10 +970,12 @@ class JsApi:
                 logging.error('no lock acquired')
                 return
             self.db.delete_spots()
-            self.programs["POTA"].update_spots(spots["POTA"], self._metadata)
-            self.programs["SOTA"].update_spots(spots["SOTA"], self._metadata)
-            self.programs["WWFF"].update_spots(spots["WWFF"], self._metadata)
-            self.programs["WWBOTA"].update_spots(spots["WWBOTA"], self._metadata)  # noqa: E501
+
+            for sig in p_cfg.keys():
+                enabled = p_cfg[sig]
+                if enabled:
+                    p = self.programs[sig]
+                    p.update_spots(spots[sig], self._metadata)
 
             # remove any super old spots
             self.db.spots.delete_stale_spots(max_age)

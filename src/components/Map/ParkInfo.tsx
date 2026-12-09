@@ -68,7 +68,9 @@ export default function ParkInfo() {
                 {contextData && contextData?.park?.parktypeDesc == 'WWBOTA REF' && (
                     bunkerTitle()
                 )}
-
+                {contextData && contextData?.park?.parktypeDesc == 'WHOTA REF' && (
+                    wahoTitle()
+                )}
                 <hr role='separator' className='sep' />
             </div>
             <LeafMap />
@@ -115,6 +117,12 @@ export default function ParkInfo() {
                 {contextData && contextData?.park?.parktypeDesc == 'WWBOTA REF' && (
                     <>
                         {bunkerInfo()} <br />
+                        {parkHunts()}
+                    </>
+                )}
+                {contextData && contextData?.park?.parktypeDesc == 'WHOTA REF' && (
+                    <>
+                        {wahoInfo()} <br />
                         {parkHunts()}
                     </>
                 )}
@@ -234,6 +242,23 @@ export default function ParkInfo() {
         return <>
             <span>scheme: {contextData?.park?.locationDesc}</span> <br />
             <span>type: {contextData?.park?.locationName}</span> <br />
+        </>;
+    }
+
+    function wahoTitle(): React.ReactNode {
+        const text = `${contextData?.park?.reference} - ${contextData?.park?.name}`;
+        const url = `${contextData?.park?.website}`;
+        return <>
+            <ProgramIcon sig="WHOTA" />
+            <span id="parkTitle" onClick={() => {
+                window.open(url);
+            }}>{text}</span>
+        </>;
+    }
+
+    function wahoInfo(): React.ReactNode {
+        return <>
+            <span>name: {contextData?.park?.name}</span> <br />
         </>;
     }
 

@@ -90,7 +90,7 @@ export default function HandleSpotRowClick() {
                 .then((r: string) => {
                     const result = checkApiResponse2(r, addMessage);
                     if (!result.success) {
-                        console.log("get_qso_from_spot failed: " + result.message);
+                        console.log("get_reference failed: " + result.message);
                         setIsWorking(false);
                         return;
                     }
