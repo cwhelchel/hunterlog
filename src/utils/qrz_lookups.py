@@ -32,4 +32,4 @@ def lookup_callsign(user: str, password: str, callsign: str):
         }
     except Exception as e:
         log.error("Error occurred while looking up callsign", exc_info=e)
-        raise
+        return None
