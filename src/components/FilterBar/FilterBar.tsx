@@ -183,12 +183,8 @@ export const FilterBar = (props: IFilterBarPros) => {
         window.localStorage.setItem("SIG_FILTER", sig);
     }
 
-    const handleClear = () => {
-        
+    const handleClear = React.useCallback(() => {
         contextData.filter.items = [];
-        // contextData.filter.items.push(
-        //     createEqualityFilter('mode', '')
-        // );
         window.pywebview.api.set_mode_filter([]);
         window.pywebview.api.set_band_filter([]);
         window.pywebview.api.set_region_filter([]);
@@ -229,10 +225,7 @@ export const FilterBar = (props: IFilterBarPros) => {
             showHiddenFilter: false
         };
         setData(next);
-
-        //setTimeout(() => {window.location.reload();}, 1000);
-        
-    };
+    }, [contextData]);
 
     function setModeFilter(m: string[]) {
         window.pywebview.api.set_mode_filter(m);
