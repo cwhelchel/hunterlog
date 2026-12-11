@@ -194,6 +194,9 @@ class WwffProgram(Program):
         return r
 
     def parse_spots_data(self, spot_data) -> list[Spot]:
+        if spot_data is None:
+            return []
+
         res: list[Spot] = []
         id = 0
         for wwff in spot_data['RCD']:
