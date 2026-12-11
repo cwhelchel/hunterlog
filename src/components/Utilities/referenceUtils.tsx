@@ -22,6 +22,10 @@ export function checkReferenceForWwbota(ref: string) {
     return regex.test(ref);
 }
 
+export function checkReferenceForWhota(ref: string) {
+    const regex = new RegExp('WHOTA-([a-zA-Z0-9]{2})-([0-9]{4})');
+    return regex.test(ref);
+}
 
 interface ICheckedRefs {
     xota_ref: string | undefined;

@@ -12,7 +12,7 @@ import './QsoEntry.scss'
 import QsoTimeEntry from './QsoTimeEntry';
 import { Qso } from '../../@types/QsoTypes';
 import { checkApiResponse2, showErrorToast } from '../Utilities/util';
-import { checkReferenceForPota, checkReferenceForSota, checkReferenceForWwbota, checkReferenceForWwff, checkForValidRefs, sigCheckers } from '../Utilities/referenceUtils';
+import { checkReferenceForPota, checkReferenceForSota, checkReferenceForWwbota, checkReferenceForWwff, checkForValidRefs, sigCheckers, checkReferenceForWhota } from '../Utilities/referenceUtils';
 import { getStateFromLocDesc } from '../Utilities/pota';
 import { Park } from '../../@types/Parks';
 import { getModeDefaultRst } from '../Utilities/defaultRst';
@@ -367,18 +367,24 @@ export default function QsoEntry() {
 
             const isSota = checkReferenceForSota(park);
             const isWwff = checkReferenceForWwff(park);
+            const isWaho = checkReferenceForWhota(park);
+            const isBunker = checkReferenceForWwbota(park)
 
             let sig = 'POTA';
             if (isSota)
-                sig = 'SOTA'
+                sig = 'SOTA';
             else if (isWwff)
-                sig = 'WWFF'
+                sig = 'WWFF';
+            else if (isWaho)
+                sig = 'WHOTA';
+            else if (isBunker)
+                sig = 'WWBOTA';
 
             window.pywebview.api.get_reference(sig, park)
                 .then((r: string) => {
                     const result = checkApiResponse2(r, addMessage);
                     if (!result.success) {
-                        console.log("get_qso_from_spot failed: " + result.message);
+                        console.log("get_reference failed: " + result.message);
                         return;
                     }
                     const p = JSON.parse(result.park_data) as Park;
