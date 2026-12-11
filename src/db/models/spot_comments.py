@@ -24,6 +24,8 @@ class SpotComment(Base):
     activator = sa.Column(sa.String, nullable=True)
     park = sa.Column(sa.String, nullable=True)
 
+    inserted = sa.Column(sa.DateTime, nullable=True)
+
     def __repr__(self):
         return "<comment({self.spotId!r}:{self.comments!r})>".format(self=self)
 

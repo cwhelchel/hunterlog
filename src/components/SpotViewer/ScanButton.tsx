@@ -12,7 +12,7 @@ import { Box, Tooltip } from '@mui/material';
 export default function ScanButton() {
     const apiRef = useGridApiContext();
     const filteredIds = useGridSelector(apiRef, gridFilteredSortedRowIdsSelector);
-    const { contextData, setData, setLastQsyBtnId } = useAppContext();
+    const { contextData, setLastQsyBtnId } = useAppContext();
     const { addMessage } = useMessageQueue();
     const [isScanning, setIsScanning] = React.useState(false);
     const [firstError, setFirstError] = React.useState(true);
@@ -171,11 +171,18 @@ export default function ScanButton() {
                 const buttonId = actId + '==scan';
                 setLastQsyBtnId(buttonId);
 
-                // Update contextData.spotId to trigger HandleSpotRowClick
-                // This loads the park/activator info at the top of the screen
-                const newCtxData = { ...contextData };
-                newCtxData.spotId = nextId as number;
-                setData(newCtxData);
+                // we no longer trigger via setting spotId. instead try this
+                // select row and then trigger the html elements click event
+                // (this is miles better)
+                apiRef.current.selectRow(nextId, true, true);
+
+                const rowElement = document.querySelector(`.MuiDataGrid-row[data-id="${nextId}"]`);
+
+                if (rowElement) {
+                    (rowElement as HTMLElement).click();
+                } else {
+                    console.warn('Row is not currently rendered in the DOM.');
+                }
 
                 window.pywebview.api.cat.qsy_to(row.frequency, row.mode);
             }

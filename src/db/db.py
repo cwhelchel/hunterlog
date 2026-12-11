@@ -1,3 +1,4 @@
+import datetime
 from typing import List
 import logging as L
 import sqlalchemy as sa
@@ -30,7 +31,7 @@ logging = L.getLogger(__name__)
 # L.getLogger('sqlalchemy.engine').setLevel(L.INFO)
 
 
-VER_FROM_ALEMBIC = 'ad083738e9d4'
+VER_FROM_ALEMBIC = '1ee1106ba8ba'
 '''
 This value indicates the version of the DB scheme the app is made for.
 
@@ -190,8 +191,11 @@ class DataBase:
 
         logging.info("deleting all spots...")
 
+        # clear out spots to hold new ones
         self.session.execute(sa.text('DELETE FROM spots;'))
-        self.session.execute(sa.text('DELETE FROM comments;'))
+
+        # remove this. add it to startup stuff somewhere else
+        # self.session.execute(sa.text('DELETE FROM comments;'))
 
         # self._sq.insert_test_spot()  # testing code
         # self._aq.insert_test_alert()  # testing alerts
@@ -236,6 +240,13 @@ class DataBase:
             .order_by(SpotComment.spotTime.desc()) \
             .all()
 
+    def get_most_recent_spot_comment(self, activator: str, park: str):
+        return self.session.query(SpotComment) \
+            .filter(SpotComment.activator == activator,
+                    SpotComment.park == park) \
+            .order_by(SpotComment.inserted.desc()) \
+            .first()
+
     def get_activator(self, callsign: str) -> Activator:
         basecall = get_basecall(callsign)
         return self.session.query(Activator) \
@@ -275,9 +286,14 @@ class DataBase:
         if comments is None:
             return
 
+        now = datetime.datetime.now(datetime.timezone.utc)
+
         for x in comments:
             x["activator"] = activator
             x["park"] = park
+            x["inserted"] = now.isoformat()
+
+        # add_all somehow doesn't end up duplicating a bunch of spot comments
 
         # logging.debug(f"inserting {comments}")
         ss = SpotCommentSchema(many=True)
@@ -288,175 +304,7 @@ class DataBase:
         # grab more info from spot comments
         self._sq._update_comment_metadata(activator, park)
 
-    # def update_user_config(self, json: any):
-    #     schema = UserConfigSchema()
-    #     config = self.get_user_config()
-    #     schema.load(json, session=self.session, instance=config)
-    #     self.session.commit()
-
-    # def build_qso_from_spot(self, spot_id: int) -> Qso:
-    #     '''
-    #     Builds a new `Qso` with data in the spot table.
-
-    #     Also uses data from Activators table.
-
-    #     :param int spot_id: the spot PK.
-    #     :returns an untracked `Qso` object with initialized data.
-    #     '''
-    #     s = self.spots.get_spot(spot_id)
-
-    #     if (s is None):
-    #         q = Qso()
-    #         return q
-
-    #     if (s.spot_source == 'POTA'):
-    #         a = self.get_activator(s.activator)
-    #         name = a.name if a is not None else ""
-    #     elif s.spot_source == 'SOTA':
-    #         name = s.name
-    #         if s.grid4 == '':
-    #             sota_api = SotaApi()
-    #             summit = sota_api.get_summit(s.reference)
-    #             s.grid4 = summit['locator'][:4]
-    #             s.grid6 = summit['locator']
-    #             s.latitude = summit['latitude']
-    #             s.longitude = summit['longitude']
-    #             self.session.commit()
-    #     elif s.spot_source == 'WWFF':
-    #         # TODO
-    #         name = s.name
-    #         if s.grid4 == '':
-    #             wwff_api = WwffApi()
-    #             wwff = wwff_api.get_wwff_info(s.reference)
-    #             s.grid4 = wwff['locator'][:4]
-    #             s.grid6 = wwff['locator']
-    #             s.latitude = wwff['latitude']
-    #             s.longitude = wwff['longitude']
-    #             self.session.commit()
-
-    #     q = Qso()
-    #     q.init_from_spot(s, name)
-    #     return q
-
     def check_alerts(self) -> dict[str, list[Spot]]:
         logging.debug("checking alerts...")
         to_alert = self.alerts.check_spots()
         return to_alert
-
-    # def _update_sota_spots(self, sota_spots, regions: list[str]):
-    #     start_time = time.perf_counter()
-
-    #     if sota_spots is None:
-    #         logging.warning('sota spots object is Null')
-    #         return
-
-    #     for sota in sota_spots:
-    #         # the sota spots are returned in a descending spot time order.
-    #         # where the first spot is the newest.
-    #         sota_to_add = Spot()
-    #         sota_to_add.init_from_sota(sota)
-
-    #         sota_to_add.continent = self.continents.find_continent_sota(
-    #             sota_to_add.reference.split('/')[0]
-    #         )
-
-    #         # this is sota association code
-    #         regions.append(sota_to_add.locationDesc)
-
-    #         statement = sa.select(Spot) \
-    #             .filter_by(activator=sota['activatorCallsign']) \
-    #             .filter_by(spot_source='SOTA') \
-    #             .order_by(Spot.spotTime.desc())
-    #         row = self.session.execute(statement).first()
-
-    #         # if query returns something, dont add the old spot
-    #         if row:
-    #             if row[0].spotTime < sota_to_add.spotTime:
-    #                 # this check is probably not needed, this'll prob die
-    #                 logging.debug("removing and replacing old sota spot")
-    #                 self.session.expunge(row[0])
-    #                 self.session.add(sota_to_add)
-    #             else:
-    #                 # treat old spots as comments
-    #                 act = sota_to_add.activator
-    #                 ref = sota_to_add.reference
-    #                 cmts = [
-    #                     {
-    #                         'spotId': sota_to_add.spotId,
-    #                         'spotTime': sota_to_add.spotTime.isoformat(),
-    #                         'spotter': sota['callsign'],
-    #                         'comments': sota['comments'],
-    #                         'frequency': str(sota_to_add.frequency),
-    #                         'source': 'RBN' if sota['callsign'] == 'RBNHOLE' else 'SOTA',  # noqa
-    #                         'mode': sota_to_add.mode
-    #                     }
-    #                 ]
-
-    #                 # logging.debug(f"adding wwff spot cmts {cmts}")
-
-    #                 self.insert_spot_comments(act, ref, cmts)
-    #         else:
-    #             self.session.add(sota_to_add)
-
-    #         self.get_spot_metadata(sota_to_add)
-
-    #     end_time = time.perf_counter()
-    #     elapsed_time = end_time - start_time
-    #     logging.debug(f"SOTA Elapsed time: {elapsed_time:.6f} seconds")
-
-    # def _update_wwff_spots(self, wwff_spots, regions: list[str]):
-    #     start_time = time.perf_counter()
-
-    #     if wwff_spots is None:
-    #         logging.warning('wwff spots object is Null')
-    #         return
-
-    #     id = 0
-    #     for wwff in wwff_spots['RCD']:
-    #         id = id + 1
-    #         # the wwff spots are returned in a descending spot time order.
-    #         # where the first spot is the newest.
-    #         wwff_to_add = Spot()
-    #         wwff_to_add.init_from_wwff(wwff, id)
-
-    #         # this is wwff association code
-    #         regions.append(wwff_to_add.locationDesc)
-
-    #         statement = sa.select(Spot) \
-    #             .filter_by(activator=wwff_to_add.activator) \
-    #             .filter_by(spot_source='WWFF') \
-    #             .order_by(Spot.spotTime.desc())
-    #         row = self.session.execute(statement).first()
-
-    #         # if query returns something, dont add the old spot
-    #         if row:
-    #             if row[0].spotTime < wwff_to_add.spotTime:
-    #                 # this check is probably not needed, this'll prob die
-    #                 logging.debug("removing and replacing old wwff spot")
-    #                 self.session.delete(row[0])
-    #                 self.session.add(wwff_to_add)
-    #             else:
-    #                 # treat old spots as comments
-    #                 act = wwff_to_add.activator
-    #                 ref = wwff_to_add.reference
-    #                 cmts = [
-    #                     {
-    #                         'spotId': id,
-    #                         'spotTime': wwff_to_add.spotTime.isoformat(),
-    #                         'spotter': wwff['SPOTTER'],
-    #                         'comments': wwff['TEXT'],
-    #                         'frequency': str(wwff_to_add.frequency),
-    #                         'source': wwff_to_add.source,
-    #                         'mode': wwff_to_add.mode
-    #                     }
-    #                 ]
-    #                 # logging.debug(f"adding wwff spot cmts {cmts}")
-    #                 self.insert_spot_comments(act, ref, cmts)
-    #         else:
-    #             self.session.add(wwff_to_add)
-
-    #         self.get_spot_metadata(wwff_to_add)
-
-    #     end_time = time.perf_counter()
-    #     elapsed_time = end_time - start_time
-    #     logging.debug(f"WWFF Elapsed time: {elapsed_time:.6f} seconds")

@@ -283,7 +283,7 @@ class QsoQuery:
             if band is None:
                 logging.warning(f"unknown band for freq {q.freq}")
             elif band.value not in hunted_bands:
-                logging.debug(f"appending band {band.value}")
+                # logging.debug(f"appending band {band.value}")
                 hunted_bands.append(band.value)
 
         return hunted_bands

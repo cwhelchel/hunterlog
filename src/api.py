@@ -29,6 +29,7 @@ from loggers.logger_interface import LoggerParams
 from programs.apis import PotaApi
 from programs import Program, SotaProgram, WwffProgram, PotaProgram, WwbotaProgram, NoProgram  # NOQA
 from programs.whota_program import WhotaProgram
+from utils.comment_parser import get_multi_data
 from utils.distance import Distance
 from utils.adif import AdifLog
 from utils.metadata import Metadata
@@ -137,6 +138,17 @@ class JsApi:
         # other program dont have this (AFAIK) so unlock and return
         if spot.spot_source != 'POTA':
             return
+
+        # dont re-pull this unless its been two minutes since last.
+        most_recent_cmt = self.db.get_most_recent_spot_comment(
+            spot.activator, spot.reference)
+
+        if most_recent_cmt is not None:
+            now = datetime.datetime.now(datetime.timezone.utc)
+            last: datetime.datetime = most_recent_cmt.spotTime
+            last = last.replace(tzinfo=datetime.timezone.utc)
+            if (now - last) < timedelta(minutes=2):
+                return
 
         comms = self.pota.get_spot_comments(spot.activator, spot.reference)
         try:
@@ -944,6 +956,31 @@ class JsApi:
         except Exception as e:
             logging.error('Error setting password in keyring', exc_info=e)
             return self._response(False, 'Error saving password')
+
+    def fetch_spot_data(self, spot_id: int, activator: str):
+        spot = self.db.spots.get_spot(spot_id)
+        if spot is None:
+            return self._response(False, 'Spot was null')
+
+        # strangely, it seems more performant to requery for comments than
+        # return them from insert_spot_comments
+        self.insert_spot_comments(spot_id)
+
+        qso = self.get_qso_from_spot(spot_id)
+        ref = self.get_reference(spot.spot_source, spot.reference)
+
+        # get the multi-op and nfer data
+        all_cmts = self.db.get_spot_comments(spot.activator, spot.reference)
+
+        others, other_parks = get_multi_data(spot.activator, all_cmts)
+
+        return self._response(
+            True,
+            '',
+            qso=qso,
+            park=ref,
+            other_ops=others,
+            nfers=other_parks)
 
     def _initialize(self):
         self.extras._initialize_migration_flag()
