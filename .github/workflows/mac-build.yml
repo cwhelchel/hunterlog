@@ -4,6 +4,13 @@
 # This is copied from the Ubuntu action (that works) and replaced runs-on to be mac
 # currently just testing to see if it works.
 
+# this is runs on macos-15 (which is arm64).
+# python is pinned to 3.14.10. which is already installed in the images cache
+# see: https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md
+
+# new py versions will complain about codesign_adhoc trying to sign tkinter libs
+# and failing. see build-macos.py for tkinkter/tcl exclusions
+
 name: Node.js Build MacOs
 
 on:
@@ -21,6 +28,12 @@ jobs:
 
     steps:
     - uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.14.10'  # cached in macos-15. shouldn't download
+
     - name: Use Node.js
       uses: actions/setup-node@v3
       with:
