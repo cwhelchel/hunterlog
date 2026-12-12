@@ -104,7 +104,7 @@ class Spot(Base):
         self.source = json['callsign']
         self.invalid = False
         self.name = json['summitName']
-        self.locationDesc = json['summitCode'].split('/')[0]
+        self.locationDesc = json['summitCode'].split('-')[0]
         self.grid4 = ''
         self.grid6 = ''
         self.latitude = 0.0

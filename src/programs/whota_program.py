@@ -71,7 +71,7 @@ class WhotaProgram(Program):
         s.parkURLs = ''
         s.parktypeId = 0
         s.parktypeDesc = 'WHOTA REF'
-        s.locationDesc = ''
+        s.locationDesc = s.reference[:8]  # set this for alert filters
         s.locationName = ''
         s.entityId = 291  # DXCC id for USA
         s.entityName = ''
@@ -255,7 +255,7 @@ class WhotaProgram(Program):
         s.comments = json['comment']
         s.source = json['source']  # 'manual' or 'rbn'
 
-        s.locationDesc = ""
+        s.locationDesc = s.reference[:8]
 
         s.cw_wpm = json.get('wpm')  # may or maynot be there
         # s.???? = json.get('snr')  # todo: find a place for this

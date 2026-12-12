@@ -92,6 +92,7 @@ export default function ParkInfo() {
                 {contextData?.park?.parktypeDesc == 'SOTA SUMMIT' && (
                     <>
                         {summitInfo()}
+                        {locationDesc()} <br />
                         {contextData?.qso?.county !== "" && (
                             <>
                                 <span style={{ overflow: "hidden" }}>CNTY: {contextData?.qso?.county}</span>
@@ -104,6 +105,7 @@ export default function ParkInfo() {
                 {contextData?.park?.parktypeDesc == 'WWFF LOCATION' && (
                     <>
                         {wwffInfo()} <br />
+                        {locationDesc()} <br />
                         {contextData?.qso?.county !== "" && (
                             <>
                                 <span style={{ overflow: "hidden" }}>CNTY: {contextData?.qso?.county}</span>
@@ -117,12 +119,14 @@ export default function ParkInfo() {
                 {contextData && contextData?.park?.parktypeDesc == 'WWBOTA REF' && (
                     <>
                         {bunkerInfo()} <br />
+                        {locationDesc()} <br />
                         {parkHunts()}
                     </>
                 )}
                 {contextData && contextData?.park?.parktypeDesc == 'WHOTA REF' && (
                     <>
                         {wahoInfo()} <br />
+                        {locationDesc()} <br />
                         {parkHunts()}
                     </>
                 )}

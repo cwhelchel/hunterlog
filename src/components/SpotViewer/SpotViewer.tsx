@@ -79,6 +79,17 @@ const columns: GridColDef[] = [
                     <>{x.row.loc_hunts} / {x.row.loc_total} </>
                 )
             };
+
+            function trimLongLocation(loc: string) {
+                if (loc.includes(',')) {
+                    const res = loc.split(',');
+                    return `${res[0]}, + ${res.length - 1}`;
+                } else {
+                    return loc;
+                }
+            }
+
+            const trimmed = trimLongLocation(x.row.locationDesc);
             return (
                 <>
                     {x.row.loc_hunts > 0 && (
@@ -89,11 +100,16 @@ const columns: GridColDef[] = [
                                 vertical: 'top',
                                 horizontal: 'right',
                             }}>
-                            <span id="locationDesc">{x.row.locationDesc}</span>
+                            <span id="locationDesc">{trimmed}</span>
                         </Badge>
                     )}
                     {x.row.loc_hunts == 0 && (
-                        <span id="locationDesc">{x.row.locationDesc}</span>
+                        // a pota row but 0 hunts at loc
+                        <span id="locationDesc">{trimmed}</span>
+                    )}
+                    {x.row.loc_hunts === null && (
+                        // other programs rows or multi loc pota rows
+                        <span id="locationDesc">{trimmed}</span>
                     )}
                 </>
             )
