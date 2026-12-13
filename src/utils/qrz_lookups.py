@@ -1,5 +1,6 @@
 import logging
 from callsignlookuptools import QrzSyncClient
+from callsignlookuptools.common.exceptions import CallsignLookupError
 
 from utils.callsigns import get_basecall
 
@@ -30,6 +31,9 @@ def lookup_callsign(user: str, password: str, callsign: str):
             'addr': f'{result.address.city}, {s} {result.address.country}',
             'image': i
         }
+    except CallsignLookupError as le:
+        log.info(f'callsign not found on qrz.com {callsign}', exc_info=le)
+        return None
     except Exception as e:
         log.error("Error occurred while looking up callsign", exc_info=e)
         return None

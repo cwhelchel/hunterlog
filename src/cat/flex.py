@@ -143,6 +143,9 @@ class flex(ICat):
                 freq = fx[4:-1]  # ZZFA to semicolon terminator
                 # logger.debug(f"stripped freq {freq}")
                 return freq
+            except TimeoutError as tex:
+                logger.debug('get_vfo timed out', exc_info=tex)
+                return '0'
             except socket.error as e:
                 self.online = False
                 logger.debug("get_vfo", exc_info=e)
