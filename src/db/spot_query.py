@@ -28,6 +28,7 @@ class SpotQuery:
 
     def delete_all_spots(self):
         self.session.execute(sa.text('DELETE FROM spots;'))
+        self.session.execute(sa.text('DELETE FROM comments;'))
         self.session.commit()
 
     def get_spots(self):
@@ -107,11 +108,11 @@ class SpotQuery:
         test = Spot()
         test.spotId = int(time.time())
         test.spot_source = 'POTA'
-        test.activator = "N9FZ"
+        test.activator = "NU4J"
         test.reference = "K-TEST"
         test.grid4 = "FL31"
         test.grid6 = "FL31vt"
-        test.spotTime = datetime.datetime.utcnow()
+        test.spotTime = datetime.now(timezone.utc)
         test.spotter = "HUNTER-LOG"
         test.mode = "CW"
         test.locationDesc = "TC-TC"
@@ -128,16 +129,18 @@ class SpotQuery:
         self.session.commit()
 
         test_cmt = SpotComment()
-        test_cmt.activator = 'N9FZ'
+        test_cmt.activator = 'NU4J'
         test_cmt.spotId = test.spotId
-        test_cmt.spotter = 'W1AW'
+        test_cmt.spotter = 'NU4J'
         test_cmt.frequency = '7200'
         test_cmt.mode = 'CW'
         test_cmt.park = 'K-TEST'
         test_cmt.comments = "{this is a test} {With: N0CALL,W1AW} {Also: US-9798,US-1234}"  # NOQA
+        # test_cmt.comments = "some text US-9798 US-1234"  # general style
+        # test_cmt.comments = "2-fer: US-9798 US-1234"  # POLO style
         test_cmt.source = "test"
         test_cmt.band = "40m"
-        test_cmt.spotTime = datetime.datetime.now()
+        test_cmt.spotTime = datetime.now(timezone.utc)
         self.session.add(test_cmt)
         self.session.commit()
 

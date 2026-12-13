@@ -4,8 +4,11 @@ import sqlalchemy as sa
 from sqlalchemy.ext.declarative import declarative_base
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 
+from fs.glob import database_file
+
 Base = declarative_base()
-engine = sa.create_engine("sqlite:///spots.db")
+db_url = sa.URL.create(drivername="sqlite", database=str(database_file))
+engine = sa.create_engine(db_url)
 
 log = L.getLogger(__name__)
 
@@ -56,6 +59,8 @@ class Spot(Base):
     # calculated metadata. set via user
     is_hidden = sa.Column(sa.Boolean, default=False)
 
+    county = sa.Column(sa.String, nullable=True)
+
     def __repr__(self):
         return "<spot(id={self.spotId!r},call={self.activator!r},src={self.spot_source})>".format(self=self)  # NOQA: E501
 
@@ -99,7 +104,7 @@ class Spot(Base):
         self.source = json['callsign']
         self.invalid = False
         self.name = json['summitName']
-        self.locationDesc = json['summitCode'].split('/')[0]
+        self.locationDesc = json['summitCode'].split('-')[0]
         self.grid4 = ''
         self.grid6 = ''
         self.latitude = 0.0

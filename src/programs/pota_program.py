@@ -72,6 +72,7 @@ class PotaProgram(Program):
         if spots is None:
             log.warning('POTA spots object is Null')
             return
+
         start_time = time.perf_counter()
 
         schema = SpotSchema()
@@ -84,8 +85,13 @@ class PotaProgram(Program):
 
         for s in s_list:
             s.spot_source = 'POTA'
-            s.continent = self.continents.find_continent(
+            s.continent = PotaProgram.continents.find_continent(
                 s.reference[:2])
+
+            county_info = PotaProgram.county_file.get_county_str(
+                s.reference,
+                'POTA')
+            s.county = county_info
 
             self.db.session.add(s)
 
@@ -171,3 +177,7 @@ class PotaProgram(Program):
 
     def parse_hunt_data(self, data) -> dict[str, int]:
         return {}
+
+    def get_county(self, ref) -> str:
+        county_str = PotaProgram.county_file.get_county_str(ref, 'POTA')
+        return county_str

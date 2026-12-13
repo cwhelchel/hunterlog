@@ -99,10 +99,10 @@ export default function BasicTabs() {
 
     function getColor(): string {
         if (hunts == 0)
-            return '#d9534f';
+            return 'newRefBadge.main';
 
         if (newBand)
-            return '#bf821f'
+            return 'newBandBadge.main'
 
         return '#FFFFFF';
     }

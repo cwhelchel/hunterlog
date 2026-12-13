@@ -6,6 +6,7 @@ from db.models.qsos import Qso
 from db.models.spots import Spot
 from programs.apis.iapi import IApi
 from utils.continent import Continents
+from utils.county import County
 from utils.distance import Distance
 import logging as L
 
@@ -21,9 +22,14 @@ class Program(ABC):
     that any implementing class must provide.
     '''
 
+    continents: Continents
+    county_file: County
+
     def __init__(self, db: DataBase):
-        self.continents = Continents()
         self.db = db
+        # initialize the static class members
+        Program.continents = Continents()
+        Program.county_file = County()
 
     @property
     @abstractmethod
@@ -237,6 +243,17 @@ class Program(ABC):
         old.locationName = new_ref.locationName
         old.referencePrefix = new_ref.referencePrefix
         old.website = new_ref.website
+
+    def get_county(self, ref) -> str:
+        '''
+        For references that have a specific US county, return it.
+        For all others, return an empty string.
+
+        :param ref: reference id
+        :return: ADIF county string '<STATE>, <COUNT>'
+        :rtype: str
+        '''
+        return ''
 
     def _inc(self, ref: str):
         ok = self.db.parks.inc_ref_hunt(ref)

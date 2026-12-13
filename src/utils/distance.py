@@ -90,3 +90,40 @@ class Distance:
             brng += 360
 
         return round(brng)
+
+    @staticmethod
+    def latlon_to_maidenhead(lat: float, lon: float, pairs: int = 3) -> str:
+        if not (-90.0 <= lat < 90.0):
+            raise ValueError("Latitude must be in [-90, 90)")
+        if not (-180.0 <= lon < 180.0):
+            raise ValueError("Longitude must be in [-180, 180)")
+
+        upper = "ABCDEFGHIJKLMNOPQRSTUVWX"
+        lower = "abcdefghijklmnopqrstuvwx"
+
+        lon_adj = lon + 180.0
+        lat_adj = lat + 90.0
+
+        # Pair 1: Field (20 deg lon, 10 deg lat) -> A-R
+        lon_f = int(lon_adj // 20.0)
+        lat_f = int(lat_adj // 10.0)
+        grid = upper[lon_f] + upper[lat_f]
+
+        lon_rem = lon_adj % 20.0
+        lat_rem = lat_adj % 10.0
+
+        if pairs >= 2:
+            # Pair 2: Square (2 deg lon, 1 deg lat) -> 0-9
+            lon_s = int(lon_rem // 2.0)
+            lat_s = int(lat_rem // 1.0)
+            grid += f"{lon_s}{lat_s}"
+            lon_rem %= 2.0
+            lat_rem %= 1.0
+
+        if pairs >= 3:
+            # Pair 3: Subsquare (5 arcmin = 5/60 deg lon, 2.5 arcmin = 2.5/60 deg lat) -> a-x  # NOQA E501
+            lon_sub = int(lon_rem // (5.0 / 60.0))
+            lat_sub = int(lat_rem // (2.5 / 60.0))
+            grid += lower[lon_sub] + lower[lat_sub]
+
+        return grid

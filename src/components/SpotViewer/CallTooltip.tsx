@@ -1,10 +1,10 @@
 import * as React from 'react';
 
-import { useAppContext } from '../AppContext';
-
 import Tooltip from '@mui/material/Tooltip';
 import { ActivatorData } from '../../@types/ActivatorTypes';
 import Badge from '@mui/material/Badge';
+import { checkApiResponse2 } from '../Utilities/util';
+import { useMessageQueue } from '../MessageContext';
 
 declare interface ICallToolTipProps {
     callsign: string,
@@ -13,6 +13,7 @@ declare interface ICallToolTipProps {
 
 export default function CallToolTip(props: ICallToolTipProps) {
     const [name, setName] = React.useState('');
+    const {addMessage} = useMessageQueue();
 
     React.useEffect(() => {
         if (window.pywebview !== undefined)
@@ -24,7 +25,8 @@ export default function CallToolTip(props: ICallToolTipProps) {
 
         x.then((r: string) => {
             if (r == null) return;
-            var x = JSON.parse(r) as ActivatorData;
+            const res = checkApiResponse2(r, addMessage);
+            const x = JSON.parse(res.activator) as ActivatorData;
             setName(x.name)
         });
     }

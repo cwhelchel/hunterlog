@@ -5,7 +5,11 @@ import { Button } from '@mui/material';
 import { useAppContext } from '../AppContext';
 
 export default function HuntedFilterButton() {
-    const [selected, setSelected] = React.useState(false);
+    const [selected, setSelected] = React.useState(() => {
+        const valStr = window.localStorage.getItem("HUNTED_FILTER") || 'true';
+        const bFilter = (valStr === "true")
+        return bFilter;
+    });
     const { contextData, setData } = useAppContext();
 
     function setBackendAndContext(checked: boolean) {
@@ -34,6 +38,10 @@ export default function HuntedFilterButton() {
             setBackendAndContext(bFilter);
         }
     }, []);
+
+    React.useEffect(() => {
+        setSelected(contextData.huntedFilter);
+    }, [contextData.huntedFilter]);
 
     return (
         <Button

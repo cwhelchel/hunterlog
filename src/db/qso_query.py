@@ -99,6 +99,7 @@ class QsoQuery:
         q.pota_ref = qso['pota_ref'] if q.sig == 'POTA' else None
         q.sota_ref = qso['sota_ref'] if q.sig == 'SOTA' else None
         q.wwff_ref = qso['wwff_ref'] if q.sig == 'WWFF' else None
+        q.county = qso['county'] if 'county' in qso else None
         self.session.add(q)
         self.session.commit()
         return q.qso_id
@@ -282,7 +283,7 @@ class QsoQuery:
             if band is None:
                 logging.warning(f"unknown band for freq {q.freq}")
             elif band.value not in hunted_bands:
-                logging.debug(f"appending band {band.value}")
+                # logging.debug(f"appending band {band.value}")
                 hunted_bands.append(band.value)
 
         return hunted_bands

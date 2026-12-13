@@ -3,8 +3,11 @@ from sqlalchemy.ext.declarative import declarative_base
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 from marshmallow import EXCLUDE
 
+from fs.glob import database_file
+
 Base = declarative_base()
-engine = sa.create_engine("sqlite:///spots.db")
+db_url = sa.URL.create(drivername="sqlite", database=str(database_file))
+engine = sa.create_engine(db_url)
 
 
 class Activator(Base):
@@ -21,6 +24,8 @@ class Activator(Base):
     awards = sa.Column(sa.Integer)
     updated = sa.Column(sa.TIMESTAMP, server_default=sa.func.now(),
                         onupdate=sa.func.current_timestamp())
+    is_qrz = sa.Column(sa.Boolean, default=False)
+    qrz_img = sa.Column(sa.String, nullable=True)
 
     def __repr__(self):
         return "<activator(id={self.activator_id!r})>".format(self=self)

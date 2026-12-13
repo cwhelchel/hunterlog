@@ -3,6 +3,7 @@ import LandscapeIcon from '@mui/icons-material/Landscape';
 import ParkIcon from '@mui/icons-material/Park';
 import LocalFloristIcon from '@mui/icons-material/LocalFlorist';
 import WwbotaIcon from "./WwbotaIcon";
+import WaffleIcon from "./WaffleIcon";
 
 export interface ProgramIconProps {
     sig: string;
@@ -26,6 +27,9 @@ export default function ProgramIcon(props: ProgramIconProps) {
                 {props.sig == 'WWBOTA' && (
                     <WwbotaIcon />
                 )}
+                {props.sig == 'WHOTA' && (
+                    <WaffleIcon />
+                )}
             </>
         )
     }
@@ -42,6 +46,9 @@ export default function ProgramIcon(props: ProgramIconProps) {
             )}
             {props.sig == 'WWBOTA' && (
                 <WwbotaIcon />
+            )}
+            {props.sig == 'WHOTA' && (
+                <WaffleIcon />
             )}
         </>
     )

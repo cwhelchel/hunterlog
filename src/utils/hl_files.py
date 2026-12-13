@@ -1,10 +1,7 @@
 from datetime import datetime, timezone
-import json
 from pathlib import Path
-import sys
-import os
 import logging as L
-import urllib.request
+from utils.http_session import http
 
 from fs.data_file import DataFile
 
@@ -13,14 +10,23 @@ log = L.getLogger(__name__)
 
 class HunterlogFiles():
     '''
-    This class handles the operations related to the callsign note files that
-    are configured by the user.
+    This class handles checking and downloading files from hunterlog.us API. It
+    does not provide access to them, only checks the existing files against API
+    date and downloads if the API date is newer.
     '''
 
     _files = [{
         'file': 'wwbota_continents.json',
         'source': 'https://hunterlog.us/v1/wwbota',
         'source_date': 'https://hunterlog.us/v1/wwbota/date',
+    }, {
+        'file': 'hl_county_file.json',
+        'source': 'https://hunterlog.us/v1/county',
+        'source_date': 'https://hunterlog.us/v1/county/date',
+    }, {
+        'file': 'hl_county_sota_file.json',
+        'source': 'https://hunterlog.us/v1/sota_county',
+        'source_date': 'https://hunterlog.us/v1/sota_county/date',
     }]
 
     def __init__(self):
@@ -56,37 +62,26 @@ class HunterlogFiles():
     def _download_file(self, full_path, url):
         try:
             fn = Path(full_path)
-            with urllib.request.urlopen(url, timeout=10.0) as resp:
-                text = resp.read().decode('utf-8')
-                log.debug(f'downloaded text {text[0:100]}...')
-                log.debug(f'saving to {fn}')
-                with open(fn, 'wt', encoding='utf-8') as file:
-                    file.writelines(text)
+            response = http.get(url, timeout=10.0)
+            response.raise_for_status()
+            text = response.text
+            log.debug(f'downloaded text {text[0:100]}...')
+            log.debug(f'saving to {fn}')
+            with open(fn, 'wt', encoding='utf-8') as file:
+                file.writelines(text)
         except Exception as ex:
             log.error('error downloading Hunterlog file', exc_info=ex)
 
     def _get_source_date(self, date_url) -> datetime:
         try:
-            with urllib.request.urlopen(date_url, timeout=10.0) as resp:
-                data = resp.read()
-                encoding = resp.info().get_content_charset("utf-8")
-                json_obj = json.loads(data.decode(encoding))
+            response = http.get(date_url, timeout=10.0)
+            response.raise_for_status()
+            json_obj = response.json()
 
-                # log.debug(f"response {data} {json_obj} {encoding}")
-
-                # we want to make it tz aware with tz as UTC.
-                lastMod = json_obj.get('last_modified')
-                dt = datetime.strptime(lastMod, "%Y-%m-%dT%H:%M:%S%z")
-                return dt.replace(tzinfo=timezone.utc)
+            # we want to make it tz aware with tz as UTC.
+            lastMod = json_obj.get('last_modified')
+            dt = datetime.strptime(lastMod, "%Y-%m-%dT%H:%M:%S%z")
+            return dt.replace(tzinfo=timezone.utc)
         except Exception as ex:
             log.error('error in _get_source_date', exc_info=ex)
             return None
-
-    def _get_app_global_path(self):
-        '''stolen from alembic/versions/__init__.py'''
-        if getattr(sys, 'frozen', False):
-            return os.path.abspath(os.path.dirname(sys.executable))
-        elif __file__:
-            # were running from source (npm run start) and this file is in
-            # so we need to back up a little so the code works
-            return os.path.dirname(__file__) + "/../../"

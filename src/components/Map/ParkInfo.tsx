@@ -8,6 +8,7 @@ import './ParkInfo.scss'
 import { checkApiResponse2 } from '../Utilities/util';
 import ProgramIcon from '../Icons/ProgramIcon';
 import { useMessageQueue } from '../MessageContext';
+import { Typography } from '@mui/material';
 
 
 export default function ParkInfo() {
@@ -15,7 +16,7 @@ export default function ParkInfo() {
     const [stats, setStats] = React.useState<ParkStats | null>(null);
     const [hunts, setHunts] = React.useState(0);
     const [newBand, setNewBand] = React.useState(false);
-    const [bandsText, setBandsText] = React.useState("");
+    //const [bandsText, setBandsText] = React.useState("");
     const { addMessage } = useMessageQueue();
 
     function onParkChange() {
@@ -40,10 +41,10 @@ export default function ParkInfo() {
         if (freq !== null || freq !== '') {
             window.pywebview.api.get_park_hunted_bands(freq, park).then((j: string) => {
                 const o = checkApiResponse2(j, addMessage);
-                const bandTxt = o.bands;
+                // const bandTxt = o.bands;
                 const nb = o.new_band;
                 setNewBand(nb);
-                setBandsText("Hunted on: " + bandTxt);
+                // setBandsText("Hunted on: " + bandTxt);
             });
         }
     }
@@ -67,7 +68,9 @@ export default function ParkInfo() {
                 {contextData && contextData?.park?.parktypeDesc == 'WWBOTA REF' && (
                     bunkerTitle()
                 )}
-
+                {contextData && contextData?.park?.parktypeDesc == 'WHOTA REF' && (
+                    wahoTitle()
+                )}
                 <hr role='separator' className='sep' />
             </div>
             <LeafMap />
@@ -77,18 +80,38 @@ export default function ParkInfo() {
                         {parkStats()} <br />
                         {firstActivator()} <br />
                         {locationDesc()} <br />
+                        {contextData?.qso?.county !== "" && (
+                            <>
+                                <span style={{ overflow: "hidden" }}>CNTY: {contextData?.qso?.county}</span>
+                                <br />
+                            </>
+                        )}
                         {parkHunts()}
                     </>
                 )}
                 {contextData?.park?.parktypeDesc == 'SOTA SUMMIT' && (
                     <>
-                        {summitInfo()} <br />
+                        {summitInfo()}
+                        {locationDesc()} <br />
+                        {contextData?.qso?.county !== "" && (
+                            <>
+                                <span style={{ overflow: "hidden" }}>CNTY: {contextData?.qso?.county}</span>
+                                <br />
+                            </>
+                        )}
                         {parkHunts()}
                     </>
                 )}
                 {contextData?.park?.parktypeDesc == 'WWFF LOCATION' && (
                     <>
                         {wwffInfo()} <br />
+                        {locationDesc()} <br />
+                        {contextData?.qso?.county !== "" && (
+                            <>
+                                <span style={{ overflow: "hidden" }}>CNTY: {contextData?.qso?.county}</span>
+                                <br />
+                            </>
+                        )}
                         {parkHunts()}
                     </>
                 )}
@@ -96,6 +119,14 @@ export default function ParkInfo() {
                 {contextData && contextData?.park?.parktypeDesc == 'WWBOTA REF' && (
                     <>
                         {bunkerInfo()} <br />
+                        {locationDesc()} <br />
+                        {parkHunts()}
+                    </>
+                )}
+                {contextData && contextData?.park?.parktypeDesc == 'WHOTA REF' && (
+                    <>
+                        {wahoInfo()} <br />
+                        {locationDesc()} <br />
                         {parkHunts()}
                     </>
                 )}
@@ -113,7 +144,6 @@ export default function ParkInfo() {
                 window.open(url);
             }}>{text}</span>
         </>;
-
     }
 
     function parkStats(): React.ReactNode {
@@ -127,18 +157,37 @@ export default function ParkInfo() {
         return <span style={{ overflow: "hidden" }}>LOC: {contextData?.park?.locationDesc}</span>;
     }
     function parkHunts(): React.ReactNode {
-        function getClassName(hunts: number) {
-            if (hunts == 0)
-                return 'parkQsosNone';
-            return 'parkQsos';
-        }
         return <>
-            <span className={getClassName(hunts)}>You have {hunts} QSOs for {contextData?.park?.reference} </span>
+            <Typography
+                component={'span'}
+                sx={{
+                    fontSize: 'larger',
+                    color: (hunts == 0) ? 'error.main' : 'success.main'
+                }}>
+                You have {hunts} QSOs for {contextData?.park?.reference}
+            </Typography>
+            <br />
             {hunts == 0 && (
-                <span className="label label-danger">NEW REF</span>
+                <Typography component={'span'}
+                    className='label'
+                    sx={{
+                        backgroundColor: (theme) => theme.palette.newRefBadge.main,
+                        color: (theme) => theme.palette.newRefBadge.contrastText
+                    }}>
+                    NEW REF
+                </Typography>
+                // <span className="label label-danger">NEW REF</span>
             )}
             {newBand && (
-                <span className="label label-warning" title={bandsText}>NEW BAND</span>
+                <Typography component={'span'}
+                    className='label'
+                    sx={{
+                        backgroundColor: (theme) => theme.palette.newBandBadge.main,
+                        color: (theme) => theme.palette.newBandBadge.contrastText
+                    }}>
+                    NEW BAND
+                </Typography>
+                // <span className="label label-warning" title={bandsText}>NEW BAND</span>
             )}
         </>;
     }
@@ -197,6 +246,23 @@ export default function ParkInfo() {
         return <>
             <span>scheme: {contextData?.park?.locationDesc}</span> <br />
             <span>type: {contextData?.park?.locationName}</span> <br />
+        </>;
+    }
+
+    function wahoTitle(): React.ReactNode {
+        const text = `${contextData?.park?.reference} - ${contextData?.park?.name}`;
+        const url = `${contextData?.park?.website}`;
+        return <>
+            <ProgramIcon sig="WHOTA" />
+            <span id="parkTitle" onClick={() => {
+                window.open(url);
+            }}>{text}</span>
+        </>;
+    }
+
+    function wahoInfo(): React.ReactNode {
+        return <>
+            <span>name: {contextData?.park?.name}</span> <br />
         </>;
     }
 

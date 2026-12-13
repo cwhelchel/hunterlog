@@ -3,6 +3,7 @@ import threading
 import logging as L
 from typing import Callable
 from programs.apis import SotaApi, PotaApi, WwffApi, WwbotaApi
+from programs.apis.whota import WhotaApi
 
 logging = L.getLogger(__name__)
 
@@ -36,15 +37,15 @@ class DownloadThread(threading.Thread):
             "POTA": PotaApi(),
             "SOTA": SotaApi(),
             "WWFF": WwffApi(),
-            "WWBOTA": WwbotaApi()
+            "WWBOTA": WwbotaApi(),
+            "WHOTA": WhotaApi()
         }
 
-        self.spots = {
-            "POTA": None,
-            "SOTA": None,
-            "WWFF": None,
-            "WWBOTA": None
-        }
+        self.spots = {}
+
+        # init spot objects for all sigs even if not used
+        for sig in progs.keys():
+            self.spots[sig] = None
 
     def run(self):
         logging.debug("download thread run")

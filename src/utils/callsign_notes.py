@@ -1,13 +1,13 @@
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import sys
-import os
 import logging as L
-import urllib.request
+from utils.http_session import http
 from urllib.parse import urlparse
 
 from db.models.callsign_notes import CallsignNote
+from fs.glob import hl_data_dir
+
 
 log = L.getLogger(__name__)
 
@@ -26,8 +26,7 @@ class CallsignNotes():
         :type rows: list[CallsignNote]
         '''
         self.map = defaultdict(list)
-        root = self._get_app_global_path()
-        self.notes_root = Path(str(root), 'data/', 'notes/')
+        self.notes_root = hl_data_dir / 'notes'
         self.notes_root.mkdir(exist_ok=True)
         log.debug(f'data root = {self.notes_root} for {rows}')
         self._init_notes(rows)
@@ -66,33 +65,25 @@ class CallsignNotes():
             self._check_file(row.name, row)
             self._load_file(row.name)
 
-    def _get_app_global_path(self):
-        '''stolen from alembic/versions/__init__.py'''
-        if getattr(sys, 'frozen', False):
-            return os.path.abspath(os.path.dirname(sys.executable))
-        elif __file__:
-            # were running from source (npm run start) and this file is in
-            # so we need to back up a little so the code works
-            return os.path.dirname(__file__) + "/../../"
-
     def _download_file(self, row: CallsignNote):
         path = row.path
         try:
             fn = Path(self.notes_root, row.name + ".txt")
-            with urllib.request.urlopen(path, timeout=10.0) as resp:
-                text = resp.read().decode('utf-8')
-                t = str(text).replace('\n', ' ')[0:255]
-                log.debug(f'downloaded text {t}...')
-                log.debug(f'saving to {fn}')
-                with open(fn, 'wt', encoding='utf-8') as file:
-                    file.writelines(text)
+            response = http.get(path, timeout=10.0)
+            response.raise_for_status()
+            text = response.text
+            t = str(text).replace('\n', ' ')[0:255]
+            log.debug(f'downloaded text {t}...')
+            log.debug(f'saving to {fn}')
+            with open(fn, 'wt', encoding='utf-8') as file:
+                file.writelines(text)
         except Exception as ex:
             log.error('error downloading callsign note file', exc_info=ex)
         finally:
             row.last_download = datetime.now(timezone.utc)
 
     def _check_file(self, name: str, row: CallsignNote):
-        # we may get in a strang spot where the notes are configures but the
+        # we may get in a strange spot where the notes are configured but the
         # file needed doesn't exist. try to download it.
         fn = Path(self.notes_root, name + ".txt")
         if not fn.exists():

@@ -6,8 +6,11 @@ from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
 from db.models.spots import Spot
 from db.utc import utcnow
 
+from fs.glob import database_file
+
 Base = declarative_base()
-engine = sa.create_engine("sqlite:///spots.db")
+db_url = sa.URL.create(drivername="sqlite", database=str(database_file))
+engine = sa.create_engine(db_url)
 
 
 class Qso(Base):
@@ -38,6 +41,7 @@ class Qso(Base):
     pota_ref = sa.Column(sa.String)
     sota_ref = sa.Column(sa.String)
     wwff_ref = sa.Column(sa.String)
+    county = sa.Column(sa.String, nullable=True)
 
     def init_from_spot(self, spot: Spot, name: str):
         rst = self.get_default_rst(spot.mode)
@@ -55,6 +59,7 @@ class Qso(Base):
         self.sota_ref = None
         self.wwff_ref = None
         self.state = ''
+        self.county = spot.county
 
         # program specific logic done in /src/programs/
 

@@ -1,12 +1,16 @@
 import json
 import os
 from pathlib import Path
-import requests
+
 import logging as L
 import urllib.parse
 from cachetools.func import ttl_cache
+from fs.data_file import DataFile
 from utils.callsigns import get_basecall
+from utils.http_session import http
 from version import __version__
+
+from fs.glob import hl_data_dir
 
 logging = L.getLogger(__name__)
 
@@ -23,17 +27,17 @@ LOCATION_PARKS_URL = "https://api.pota.app/location/parks/{loc}"
 class Api():
     '''Class that calls the POTA endpoints and returns their results'''
 
-    data_dir = "data"
+    data_dir = hl_data_dir
     '''Directory for stored files'''
 
     def get_spots(self):
         '''Return all current spots from POTA API'''
-        response = requests.get(SPOT_URL)
+        response = http.get(SPOT_URL)
         if response.status_code == 200:
             json = response.json()
             return json
 
-    @ttl_cache(ttl=1*60)  # 1 minute of cache
+    @ttl_cache(ttl=1*60, maxsize=512)  # 1 minute of cache
     def get_spot_comments(self, activator, park):
         '''
         Return all spot + comments from a given activation
@@ -44,7 +48,7 @@ class Api():
         '''
         quoted = urllib.parse.quote_plus(activator)
         url = SPOT_COMMENTS_URL.format(act=quoted, park=park)
-        response = requests.get(url)
+        response = http.get(url)
         if response.status_code == 200:
             json = response.json()
             return json
@@ -61,7 +65,7 @@ class Api():
         s = get_basecall(activator)
 
         url = ACTIVATOR_URL.format(call=s)
-        response = requests.get(url)
+        response = http.get(url)
         if response.status_code == 200:
             json = response.json()
             return json
@@ -78,7 +82,7 @@ class Api():
         :returns: json activator stats.
         '''
         url = PARK_URL.format(park=park_ref)
-        response = requests.get(url)
+        response = http.get(url)
         if response.status_code == 200:
             json = response.json()
             return json
@@ -123,7 +127,7 @@ class Api():
     def save_json(url: str, file_name: str) -> int:
         '''Request json data from an endpoint and save it to the given file.'''
 
-        r = requests.get(url)
+        r = http.get(url)
         if r.status_code == 200:
             data = r.json()
             with open(file_name, 'w') as out_file:
@@ -137,11 +141,13 @@ class Api():
         This file is quite large
         '''
         url = LOCATIONS_URL
-        response = requests.get(url)
+        response = http.get(url)
         if response.status_code == 200:
             obj = response.json()
-            with open('locations.json', 'w', encoding='utf8') as w:
-                w.write(json.dumps(obj))
+            df = DataFile('locations.json')
+            ok = df.write(json.dumps(obj))
+            if not ok:
+                return None
             return obj
 
     @staticmethod
@@ -172,5 +178,5 @@ class Api():
             'comments': spotter_comments
         }
 
-        r = requests.post(url=url, json=json_data, headers=headers)
+        r = http.post(url=url, json=json_data, headers=headers)
         logging.debug(f"code: {r.status_code} : {r.reason}")

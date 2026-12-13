@@ -1,27 +1,28 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import * as React from 'react';
-import { Backdrop, Badge, CircularProgress } from '@mui/material';
-import { DataGrid, GridColDef, GridValueGetterParams, GridSortModel, GridSortDirection, GridCellParams, GridRowClassNameParams, GridToolbarContainer, GridToolbarDensitySelector, GridToolbarColumnsButton, GridToolbarQuickFilter, GridPaginationModel, GridActionsCellItem, GridInputRowSelectionModel, GridDensity, GridState, GridRowParams } from '@mui/x-data-grid';
+import { Backdrop, Badge, CircularProgress, alpha, keyframes } from '@mui/material';
+import { DataGrid, GridColDef, GridValueGetterParams, GridSortModel, GridSortDirection, GridCellParams, GridRowClassNameParams, GridToolbarContainer, GridToolbarDensitySelector, GridToolbarColumnsButton, GridToolbarQuickFilter, GridPaginationModel, GridActionsCellItem, GridInputRowSelectionModel, GridDensity, GridState, GridRowParams, GridColumnVisibilityModel, GridCallbackDetails } from '@mui/x-data-grid';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 
+import './SpotViewer.scss'
 import { useAppContext } from '../AppContext';
 
-import CallToolTip from './CallTooltip';
 import { SpotRow } from '../../@types/Spots';
-
-import './SpotViewer.scss'
+import { Park } from '../../@types/Parks';
+import { Qso } from '../../@types/QsoTypes';
+import ProgramIcon from '../Icons/ProgramIcon';
 import HuntedCheckbox from './HuntedCheckbox';
+import CallToolTip from './CallTooltip';
 import FreqButton from './FreqButton';
+import ScanButton from './ScanButton';
 import SpotCommentsButton from './SpotComments';
 import SpotTimeCell from './SpotTime';
 import { checkApiResponse2 } from '../Utilities/util';
-import HandleSpotRowClick from './HandleSpotRowClick';
-import ProgramIcon from '../Icons/ProgramIcon';
-import ScanButton from './ScanButton';
 import { useMessageQueue } from '../MessageContext';
 
-import debounce from 'lodash/debounce';
+//import debounce from 'lodash/debounce';
+
 
 
 // this needs to be moved outside of the grid's rendering function (e.g. SpotViewer())
@@ -37,6 +38,7 @@ function CustomToolbar() {
         </GridToolbarContainer>
     );
 }
+
 
 const columns: GridColDef[] = [
     // { field: 'spotId', headerName: 'ID', width: 70 },
@@ -77,6 +79,17 @@ const columns: GridColDef[] = [
                     <>{x.row.loc_hunts} / {x.row.loc_total} </>
                 )
             };
+
+            function trimLongLocation(loc: string) {
+                if (loc.includes(',')) {
+                    const res = loc.split(',');
+                    return `${res[0]}, + ${res.length - 1}`;
+                } else {
+                    return loc;
+                }
+            }
+
+            const trimmed = trimLongLocation(x.row.locationDesc);
             return (
                 <>
                     {x.row.loc_hunts > 0 && (
@@ -87,11 +100,16 @@ const columns: GridColDef[] = [
                                 vertical: 'top',
                                 horizontal: 'right',
                             }}>
-                            <span id="locationDesc">{x.row.locationDesc}</span>
+                            <span id="locationDesc">{trimmed}</span>
                         </Badge>
                     )}
                     {x.row.loc_hunts == 0 && (
-                        <span id="locationDesc">{x.row.locationDesc}</span>
+                        // a pota row but 0 hunts at loc
+                        <span id="locationDesc">{trimmed}</span>
+                    )}
+                    {x.row.loc_hunts === null && (
+                        // other programs rows or multi loc pota rows
+                        <span id="locationDesc">{trimmed}</span>
                     )}
                 </>
             )
@@ -158,6 +176,9 @@ const rows: SpotRow[] = [];
 const currentSortFilter = { field: 'spotTime', sort: 'desc' as GridSortDirection };
 const currentPageFilter = { pageSize: 25, page: 0, };
 
+const HL_COL_VISIBILITY_KEY = 'MUI_DATAGRID_COLUMN_VISIBILITY';
+const HL_GRID_DENSITY_KEY = 'DATA_GRID_DENSITY';
+
 export default function SpotViewer() {
     const [spots, setSpots] = React.useState(rows)
     const [sortModel, setSortModel] = React.useState<GridSortModel>([currentSortFilter]);
@@ -167,12 +188,17 @@ export default function SpotViewer() {
     const { contextData, setData } = useAppContext();
     const { addMessage } = useMessageQueue();
     const [density, setDensity] = React.useState<GridDensity>(() => {
-        const storedDensity = localStorage.getItem('DATA_GRID_DENSITY') as GridDensity;
+        const storedDensity = localStorage.getItem(HL_GRID_DENSITY_KEY) as GridDensity;
         return storedDensity || 'standard';
     });
+    const [columnVisibilityModel, setColumnVisibilityModel] =
+        React.useState<GridColumnVisibilityModel>(() => {
+            const saved = localStorage.getItem(HL_COL_VISIBILITY_KEY);
+            return saved ? JSON.parse(saved) : {};
+        });
 
     // Stack of rows clicked since the last flush
-    const stackRef = React.useRef<SpotRow[]>([]);
+    // const stackRef = React.useRef<SpotRow[]>([]);
 
     const handleStateChange = (state: GridState) => {
         // console.log('Grid state changed:', state);
@@ -182,7 +208,7 @@ export default function SpotViewer() {
         // to check for density
         if (state && state.density?.value != density) {
             setDensity(state.density.value);
-            localStorage.setItem('DATA_GRID_DENSITY', state.density.value);
+            localStorage.setItem(HL_GRID_DENSITY_KEY, state.density.value);
         }
     }
 
@@ -343,36 +369,83 @@ export default function SpotViewer() {
         return row.spotId;
     }
 
-    const setStateForRowClick = React.useCallback((clickedRows: SpotRow) => {
-        //const lastRow = clickedRows[clickedRows.length - 1];
-        const lastRow = clickedRows;
+    // const setStateForRowClick = React.useCallback((clickedRows: SpotRow) => {
+    //     //const lastRow = clickedRows[clickedRows.length - 1];
+    //     const lastRow = clickedRows;
 
-        // setting spotId in ctx is connected to HandleSpotRowClick
-        const newCtxData = { ...contextData };
+    //     // setting spotId in ctx is connected to HandleSpotRowClick
+    //     const newCtxData = { ...contextData };
 
-        if (lastRow.spotId != newCtxData.spotId) {
-            console.log("setStateForRowClick", lastRow.spotId, newCtxData.spotId);
-            newCtxData.spotId = lastRow.spotId;
-        }
+    //     if (lastRow.spotId != newCtxData.spotId) {
+    //         console.log("setStateForRowClick", lastRow.spotId, newCtxData.spotId);
+    //         newCtxData.spotId = lastRow.spotId;
+    //     }
 
-        // console.log('setting spot to ' + params.row.spotId);
-        setData(newCtxData);
+    //     // console.log('setting spot to ' + params.row.spotId);
+    //     setData(newCtxData);
 
-        // Also update visual selection to highlight the clicked row
-        setRowSelectionModel([lastRow.spotId]);
+    //     // Also update visual selection to highlight the clicked row
+    //     setRowSelectionModel([lastRow.spotId]);
+    // }, [contextData]);
+
+
+    // const handleRowClick = (params: GridRowParams<SpotRow>) => {
+    //     // if (rowSelectionModel[0] != params.row.spotId) {
+    //     console.log('test push', params.row.spotId, params.row.activator);
+    //     const p = params.row;
+    //     setStateForRowClick(p);
+    //     // }
+    // };
+
+    const testNewRowClick = React.useCallback((params: GridRowParams<SpotRow>) => {
+        // console.log('test new rowclick', contextData, params);
+        const newId = params.row.spotId;
+
+        setData({ ...contextData, loadingQsoData: true });
+
+
+        const p = window.pywebview.api.fetch_spot_data(newId, params.row.activator)
+        p.then((resp: string) => {
+            const json = checkApiResponse2(resp, addMessage);
+
+            if (json.success) {
+                const newCtxData = { ...contextData };
+
+                // console.log('newId wtf', newId);
+                newCtxData.spotId = newId;
+
+                const qso_json = json.qso;
+                const park_json = json.park;
+                const other_ops = json.other_ops;
+                const nfers = json.nfers;
+
+                // console.log('others and nfers', other_ops, nfers);
+
+                const qso_resp = checkApiResponse2(qso_json, addMessage);
+                const park_resp = checkApiResponse2(park_json, addMessage);
+
+                if (qso_resp.success) {
+                    const q = JSON.parse(qso_resp.qso) as Qso;
+                    newCtxData.qso = q;
+                }
+                if (park_resp.success) {
+                    const p = JSON.parse(park_resp.park_data) as Park;
+                    newCtxData.park = p;
+                    newCtxData.summit = null;
+                }
+                // console.log('JSON.parsed', qso_resp, park_resp);
+
+                newCtxData.otherOperators = other_ops ?? '';
+                newCtxData.otherParks = nfers ?? '';
+                newCtxData.loadingQsoData = false;
+
+                setData(newCtxData);
+            }
+        });
     }, [contextData]);
 
+    // const debouncedRowClick = React.useCallback(debounce(handleRowClick, 1000, { trailing: true }), [contextData]);
 
-    const handleRowClick = (params: GridRowParams<SpotRow>) => {
-        // if (rowSelectionModel[0] != params.row.spotId) {
-            console.log('test push', params.row.spotId, params.row.activator);
-            const p = params.row;
-            setStateForRowClick(p);
-        // }
-    };
-
-    const debouncedRowClick = React.useCallback(debounce(handleRowClick, 1000, { trailing: true }), [contextData]);
-  
     function setSortModelAndSave(newModel: GridSortModel) {
         setSortModel(newModel);
         window.localStorage.setItem("SORT_MODEL", JSON.stringify(newModel));
@@ -391,9 +464,17 @@ export default function SpotViewer() {
             return 'spotviewer-row-qrt';
         else if (params.row.park_hunts === 0 && highlightNew)
             return 'spotviewer-row-new';
+        else if (params.row.hunted)
+            return 'spotviewer-row-hunted';
         else
             return 'spotviewer-row';
     };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function handleColumnVisibilityChange(model: GridColumnVisibilityModel, details: GridCallbackDetails<any>): void {
+        setColumnVisibilityModel(model);
+        localStorage.setItem(HL_COL_VISIBILITY_KEY, JSON.stringify(model));
+    }
 
     return (
         <div className='spots-container'>
@@ -406,13 +487,32 @@ export default function SpotViewer() {
 
             <DataGrid
                 rows={spots}
-                sx={{
-                    "& .Mui-selected.spotviewer-row-new": {
-                        backgroundColor: "rgba(75, 30, 110, 0.75) !important"
-                    },
-                    '& .Mui-selected': {
-                        color: 'alert.main',
-                    },
+                sx={(theme) => {
+                    const pulse = keyframes`
+                        0% {
+                            background-color: ${theme.palette.newRefRowBg.main};
+                        }
+                        50% {
+                            background-color: ${theme.palette.newRefRowBgHighlight.main};
+                        }
+                        100% {
+                            background-color: ${theme.palette.newRefRowBg.main};
+                        }
+                    `;
+
+                    return {
+                        "& .Mui-selected.spotviewer-row-new": {
+                            backgroundColor: (theme) => `${alpha(theme.palette.primary.main, 0.5)} !important`,
+                        },
+                        '& .Mui-selected': {
+                            color: 'alert.main',
+                            backgroundColor: (theme) => `${alpha(theme.palette.primary.main, 0.5)} !important`,
+                        },
+                        '& .spotviewer-row-new': {
+                            backgroundColor: `${theme.palette.newRefRowBg.main}`,
+                            animation: `${pulse} 5s 1s 2`
+                        }
+                    };
                 }}
                 slots={{ toolbar: CustomToolbar }}
                 columns={columns}
@@ -423,7 +523,8 @@ export default function SpotViewer() {
                     },
                 }}
                 pageSizeOptions={[5, 10, 25, 100]}
-                onRowClick={debouncedRowClick}
+                //onRowClick={debouncedRowClick}
+                onRowClick={testNewRowClick}
                 sortModel={sortModel}
                 paginationModel={pageModel}
                 density={density}
@@ -433,8 +534,9 @@ export default function SpotViewer() {
                 getRowClassName={getClassName}
                 rowSelectionModel={rowSelectionModel}
                 onRowSelectionModelChange={(newSelection) => setRowSelectionModel(newSelection)}
+                columnVisibilityModel={columnVisibilityModel}
+                onColumnVisibilityModelChange={handleColumnVisibilityChange}
             />
-            <HandleSpotRowClick />
         </div>
     );
 }

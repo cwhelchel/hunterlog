@@ -1,6 +1,7 @@
 import json
 import time
-from typing import Any
+from typing import Any, Union
+import keyring
 import webview
 import logging as L
 import datetime
@@ -9,6 +10,7 @@ from datetime import timedelta
 
 from api_callnotes import CallNotesApi
 from api_cat import CatApi
+from api_extras import ExtrasApi
 from api_hidden_spots import HiddenSpotsApi
 from api_imports import ImportApi
 from bands import get_band, get_name_of_band, bandNames
@@ -19,15 +21,21 @@ from db.models.parks import Park, ParkSchema
 from db.models.qsos import Qso, QsoSchema
 from db.models.spot_comments import SpotCommentSchema
 from db.models.spots import Spot, SpotSchema
-from integrations.wsjtx.integration import ColorConfig, Integration
+from fs.data_file import DataFile
+from integrations.hl_integrations_cfg import IntegrationCfg
+from integrations.hl_integrations import HlIntegrations
 from loggers import LoggerInterface
 from loggers.logger_interface import LoggerParams
 from programs.apis import PotaApi
 from programs import Program, SotaProgram, WwffProgram, PotaProgram, WwbotaProgram, NoProgram  # NOQA
+from programs.whota_program import WhotaProgram
+from utils.comment_parser import get_multi_data
 from utils.distance import Distance
 from utils.adif import AdifLog
 from utils.metadata import Metadata
+from utils.qrz_lookups import lookup_callsign
 from utils.wavelog import get_stations
+from utils.pywebview_util import call_js, call_js_param
 from version import __version__
 
 logging = L.getLogger(__name__)
@@ -43,6 +51,7 @@ class JsApi:
             "SOTA": SotaProgram(self.db),
             "WWFF": WwffProgram(self.db),
             "WWBOTA": WwbotaProgram(self.db),
+            "WHOTA": WhotaProgram(self.db),
             '': NoProgram(self.db)
         }
         self.seen_regions = [""]
@@ -53,6 +62,7 @@ class JsApi:
         self.hidden_spots = HiddenSpotsApi(
             self.db, self.programs, self._metadata)
         self.callsign_notes = CallNotesApi(self.db, self.programs)
+        self.extras = ExtrasApi(self.db, self.programs)
 
         logging.debug("init logger...")
         lp = LoggerParams(
@@ -78,23 +88,19 @@ class JsApi:
         except Exception:
             logging.error("Error creating CAT object: ", exc_info=True)
             self.cat = None
-        self.pw = None
 
-        ws_int = self.db.config.get_value('enable_wsjtx_int')
-        if ws_int:
-            logging.debug('starting wsjtx integration...')
-            ip = self.db.config.get_value('wsjtx_ip_addr')
-            port = self.db.config.get_value('wsjtx_udp_port')
-            self.db.config.get_value('enable_wsjtx_int')
-            self._wsjtx = Integration(
-                log_handler=self._wsjtx_log_handle,
-                status_handler=self._wsjtx_status_handler,
-                ip=ip,
-                port=port
-            )
-            self._wsjtx.start()
-        else:
-            self._wsjtx = None
+        # advanced integrations config setup
+        int_cfg: IntegrationCfg = IntegrationCfg(
+            db=self.db,
+            cat=self.cat,
+            wsjt_log_handler=self._wsjtx_log_handle,
+            wsjtx_status_handler=self._wsjtx_status_handler
+        )
+
+        # starts advanced integrations (wsjtx, wavelog, etc)
+        self._integrations = HlIntegrations(int_cfg)
+        self._integrations.init_all()
+        self._integrations.start_all()
 
     def get_spot(self, spot_id: int):
         logging.debug('py get_spot')
@@ -133,6 +139,17 @@ class JsApi:
         if spot.spot_source != 'POTA':
             return
 
+        # dont re-pull this unless its been two minutes since last.
+        most_recent_cmt = self.db.get_most_recent_spot_comment(
+            spot.activator, spot.reference)
+
+        if most_recent_cmt is not None:
+            now = datetime.datetime.now(datetime.timezone.utc)
+            last: datetime.datetime = most_recent_cmt.spotTime
+            last = last.replace(tzinfo=datetime.timezone.utc)
+            if (now - last) < timedelta(minutes=2):
+                return
+
         comms = self.pota.get_spot_comments(spot.activator, spot.reference)
         try:
             logging.debug('getting lock insert spot comments')
@@ -151,7 +168,7 @@ class JsApi:
 
         # if we cant get a lock return null
         logging.debug('getting lock for qso from spot')
-        if not self.lock.acquire(timeout=4.00):
+        if not self.lock.acquire(timeout=10.00):
             # self.db.session.rollback()
             # [cmw] when we get in this segment, HL doesn't recover without
             # refresh. maybe we add some way to fiddle w/ timeout value. idk
@@ -196,13 +213,29 @@ class JsApi:
 
     def get_activator_stats(self, callsign):
         # logging.debug("getting activator stats...")
-        ac = self._get_activator(callsign)
+        ac = self._get_activator_pota(callsign)
+        if ac is None:
+            # here there is no POTA activator info. probably no POTA
+            # account. use QRZ.com fallback if configured
+            logging.info(f"POTA callsign {callsign} not found. Trying qrz.com")
+            ac = self._get_activator_qrz(callsign)
+            if ac == -1:
+                return self._response(
+                    False,
+                    "QRZ.com lookup failed",
+                    transient=True)
+            elif ac == 0:
+                # not an error condition
+                return self._response(True, '', no_qrz_password=True)
+
         if ac is None:
             return self._response(
                 False,
-                f"POTA account for {callsign} not found",
+                f"{callsign} not found",
                 transient=True)
-        return ActivatorSchema().dumps(ac)
+
+        actx = ActivatorSchema().dumps(ac)
+        return self._response(True, '', activator=actx)
 
     def get_activator_hunts(self, callsign):
         logging.debug("getting hunt count stats...")
@@ -402,7 +435,6 @@ class JsApi:
             logging.exception(
                 msg="Error staging QSO:",
                 exc_info=log_ex)
-            self.lock.release()
             return self._response(False, f"Error staging qso: {log_ex}")
 
         return self._response(True, '')
@@ -415,41 +447,42 @@ class JsApi:
             logging.exception(
                 msg="Error clearing staged qsos:",
                 exc_info=log_ex)
-            self.lock.release()
             return self._response(False, "Error clearing staged qsos")
 
         return self._response(True, '')
 
     def _log_qso_internal(self, qso_data) -> tuple[bool, Any]:
         logging.info('acquiring lock to log qso')
-        self.lock.acquire()
 
-        def_pwr = self.db.config.get_value('default_pwr')
+        # self.lock.acquire()
+        with self.lock:
+            def_pwr = self.db.config.get_value('default_pwr')
 
-        try:
-            program = qso_data['sig']
-            ref = qso_data['sig_info']
-            pota_ref = qso_data['pota_ref'] if 'pota_ref' in qso_data else ''
+            try:
+                program = qso_data['sig']
+                ref = qso_data['sig_info']
+                pota_ref = qso_data['pota_ref'] if 'pota_ref' in qso_data else ''  # NOQA
 
-            self.programs[program].inc_ref_hunt(ref, pota_ref)
+                self.programs[program].inc_ref_hunt(ref, pota_ref)
 
-            qso_data['tx_pwr'] = def_pwr
-            logging.debug(f"logging qso: {qso_data}")
-            id = self.db.qsos.insert_new_qso(qso_data)
-        except Exception as ex:
-            logging.error("Error logging QSO to db:")
-            logging.exception(ex)
-            self.lock.release()
-            return False, self._response(False, f"Error logging QSO: {ex}")
+                qso_data['tx_pwr'] = def_pwr
+                logging.debug(f"logging qso: {qso_data}")
+                id = self.db.qsos.insert_new_qso(qso_data)
+            except Exception as ex:
+                logging.error("Error logging QSO to db:")
+                logging.exception(ex)
+                # self.lock.release()
+                return False, self._response(False, f"Error logging QSO: {ex}")
 
-        # get the data to log to the adif file and remote adif host
-        qso = self.db.qsos.get_qso(id)
-        act = self.db.get_activator_name(qso_data['call'])
-        qso.name = act if act is not None else 'ERROR NO NAME'
+            # get the data to log to the adif file and remote adif host
+            qso = self.db.qsos.get_qso(id)
+            act = self.db.get_activator_name(qso_data['call'])
+            qso.name = act if act is not None else 'ERROR NO NAME'
 
-        # db written so commit & release lock
-        self.db.commit_session()
-        self.lock.release()
+            # db written so commit & release lock
+            self.db.commit_session()
+            # self.lock.release()
+
         return True, qso
 
     def _log_qso_remote(self, qso) -> tuple[bool, str]:
@@ -544,46 +577,47 @@ class JsApi:
         :param list[str] other_ops: array of other op callsigns
         '''
         logging.info('acquiring lock to log multi-OP qso')
-        self.lock.acquire()
+        # self.lock.acquire()
+        with self.lock:
+            def_pwr = self.db.config.get_value('default_pwr')
 
-        def_pwr = self.db.config.get_value('default_pwr')
-
-        try:
-            program = qso_data['sig']
-            ref = qso_data['sig_info']
-            pota_ref = qso_data['pota_ref'] if 'pota_ref' in qso_data else ''
-
-            self.programs[program].inc_ref_hunt(ref, pota_ref)
-
-            qso_data['tx_pwr'] = def_pwr
-            logging.debug(f"logging qso: {qso_data}")
-            ids = self.db.qsos.insert_new_qso_multi(qso_data, other_ops)
-        except Exception as ex:
-            logging.error("Error logging QSO to db:")
-            logging.exception(ex)
-            self.lock.release()
-            return self._response(False, f"Error logging QSO: {ex}")
-
-        for id in ids:
-            # get the data to log to the adif file and remote adif host
-            qso = self.db.qsos.get_qso(id)
-            act = self.db.get_activator_name(qso_data['call'])
-            qso.name = act if act is not None else 'ERROR NO NAME'
-            self.db.commit_session()
             try:
-                self.adif_log.log_qso(qso)
-            except Exception as log_ex:
-                logging.exception(
-                    msg="Error logging QSO to as adif (local/remote):",
-                    exc_info=log_ex)
-                self.lock.release()
-                return self._response(False, f"Error logging ADIF: {log_ex}")
+                program = qso_data['sig']
+                ref = qso_data['sig_info']
+                pota_ref = qso_data['pota_ref'] if 'pota_ref' in qso_data else ''  # NOQA
 
-            # delay here - the remote logger may need to catch its breath
-            time.sleep(1.0)
+                self.programs[program].inc_ref_hunt(ref, pota_ref)
 
-        logging.info('releasing multi-op lock')
-        self.lock.release()
+                qso_data['tx_pwr'] = def_pwr
+                logging.debug(f"logging qso: {qso_data}")
+                ids = self.db.qsos.insert_new_qso_multi(qso_data, other_ops)
+            except Exception as ex:
+                logging.error("Error logging QSO to db:")
+                logging.exception(ex)
+                # self.lock.release()
+                return self._response(False, f"Error logging QSO: {ex}")
+
+            for id in ids:
+                # get the data to log to the adif file and remote adif host
+                qso = self.db.qsos.get_qso(id)
+                act = self.db.get_activator_name(qso_data['call'])
+                qso.name = act if act is not None else 'ERROR NO NAME'
+                self.db.commit_session()
+                try:
+                    self.adif_log.log_qso(qso)
+                except Exception as log_ex:
+                    logging.exception(
+                        msg="Error logging QSO to as adif (local/remote):",
+                        exc_info=log_ex)
+                    # self.lock.release()
+                    return self._response(False, f"Error logging ADIF: {log_ex}")  # NOQA
+
+                # delay here - the remote logger may need to catch its breath
+                time.sleep(1.0)
+
+            logging.info('releasing multi-op lock')
+            # self.lock.release()
+
         return self._response(True, "QSO logged successfully")
 
     def refresh_spot(self, spot_id: int, call: str, ref: str):
@@ -624,30 +658,6 @@ class JsApi:
         self.programs[x].update_spot_metadata(to_mod)
         self.db.session.commit()
         return self._response(True, "")
-
-    def export_qsos(self):
-        '''
-        Exports the QSOs logged with this logger app into a file.
-        '''
-        try:
-            qs = self.db.qsos.get_qsos_from_app()
-            my_call = self.db.config.get_value('my_call')
-            my_grid6 = self.db.config.get_value('my_grid6')
-
-            dt = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-            log = AdifLog(filename=f"{dt}_export.adi")
-            for q in qs:
-                if (q.freq == ''):
-                    logging.warning('exporting: no freq in qso, skipping')
-                    continue
-
-                log.log_qso(q, my_call, my_grid6)
-
-            return self._response(True, "QSOs exported successfully")
-        except Exception as ex:
-            logging.exception("Error exporting the DB")
-            return self._response(
-                False, "Error exporting QSOs from DB", ext=str(ex))
 
     # def set_user_config(self, config_json: any):
     #     logging.debug(f"setting config {config_json}")
@@ -763,52 +773,6 @@ class JsApi:
             logging.warning(f"activator callsign {callsign} not found")
             return -1
 
-    def export_park_data(self) -> str:
-        '''
-        Dumps the entire parks table into a file named 'park_export.json'.
-
-        This can then be later used to import. This is useful to avoid having
-        to download park info from the POTA endpoints.
-        '''
-        logging.debug("export_park_data: dumping parks table...")
-        parks = self.db.parks.get_parks()
-        schema = ParkSchema()
-        data = schema.dumps(parks, many=True)
-
-        with open("park_export.json", "w") as out:
-            out.write(data)
-
-        return self._response(
-            True, "Park data exported successfully")
-
-    def import_park_data(self) -> str:
-        '''
-        Loads previously exported park data from a file into the parks table.
-
-        The opposite of :meth:`export_park_data`
-        '''
-        logging.debug("import_park_data: loading table...")
-
-        ft = ('JSON files (*.json)', 'All files (*.*)')
-        filename = webview.windows[0] \
-            .create_file_dialog(
-                webview.OPEN_DIALOG,
-            file_types=ft)
-
-        if not filename:
-            # user cancelled
-            return self._response(True, "")
-
-        with open(filename[0], "r") as input:
-            text = input.read()
-            obj = json.loads(text)
-            self.db.parks.import_park_data(obj)
-
-        logging.debug("import_park_data: import finished")
-
-        return self._response(
-            True, "Park data imported successfully", persist=True)
-
     def get_seen_regions(self) -> str:
         '''
         Gets a sorted list of distinct regions (POTA) and associations (SOTA)
@@ -869,20 +833,23 @@ class JsApi:
     def get_hamalert_text(self, location: str) -> str:
         hunted = self.db.parks.get_hunted_parks(location)
         self.pota.check_and_download_parks(location)
-        with open(f"data\\parks-{location}.json", 'r', encoding='utf-8') as r:
-            text = r.read()
-            obj = json.loads(text)
-            all_parks: list[str] = list(map(lambda x: x['reference'], obj))
-            # logging.debug(all_parks)
 
-            hunted_set = set(hunted)
-            all_set = set(all_parks)
-            unhunted = list(all_set - hunted_set)
-            return self._response(True, '',
-                                  hunted_refs=hunted,
-                                  unhunted_refs=unhunted)
+        file = DataFile(f'parks-{location}.json')
+        text = file.read()
 
-        return self._response(False, 'Error getting hamalert text')
+        if text is None:
+            return self._response(False, 'Error getting hamalert text')
+
+        obj = json.loads(text)
+        all_parks: list[str] = list(map(lambda x: x['reference'], obj))
+        # logging.debug(all_parks)
+
+        hunted_set = set(hunted)
+        all_set = set(all_parks)
+        unhunted = list(all_set - hunted_set)
+        return self._response(True, '',
+                              hunted_refs=hunted,
+                              unhunted_refs=unhunted)
 
     def grid_to_ll(self, grid6: str):
         '''
@@ -931,17 +898,17 @@ class JsApi:
             unique_reg = list(set(p.seen_regions))
             self.seen_regions += unique_reg
 
-        self.lock.acquire()
-        self._handle_alerts()
+        logging.debug('acquiring lock(w) for background updates...')
+        with self.lock:
+            self._handle_alerts()
 
-        # handle half-loaded parks from program imports
-        self._empty_park_updater()
+            # handle half-loaded parks from program imports
+            self._empty_park_updater()
 
-        # handle WSJT-X integration.
-        self._handle_wsjtx()
+            logging.debug('lock(w) for background updates released')
 
-        if self.lock.locked():
-            self.lock.release()
+        # update all the advanced integrations
+        self._integrations.update_all()
 
         logging.debug('background updates finished')
 
@@ -962,6 +929,62 @@ class JsApi:
         except Exception as ex:
             logging.error("exception updating metadata", exc_info=ex)
 
+    def get_reference_county(self, sig: str, reference: str):
+        '''
+        Returns the US county string (see ADIF spec) for a given reference.
+
+        :param str sig: the SIG id of the program
+        :param str ref: the programs reference designator string
+
+        :returns API JSON response containing. If reference has a US county,
+            the string is in county field
+        '''
+        try:
+            prog = self.programs[sig]
+            county = prog.get_county(reference)
+            return self._response(True, "", county=county)
+        except Exception as ex:
+            logging.error("error getting county", exc_info=ex)
+            return self._response(False, f"Error getting county: {reference}")
+
+    def store_qrz_password(self, username: str, password: str):
+        try:
+            if password is not None:
+                keyring.set_password('hl_qrz', username, password)
+            else:
+                keyring.delete_password('hl_qrz', username)
+        except Exception as e:
+            logging.error('Error setting password in keyring', exc_info=e)
+            return self._response(False, 'Error saving password')
+
+    def fetch_spot_data(self, spot_id: int, activator: str):
+        spot = self.db.spots.get_spot(spot_id)
+        if spot is None:
+            return self._response(False, 'Spot was null')
+
+        # strangely, it seems more performant to requery for comments than
+        # return them from insert_spot_comments
+        self.insert_spot_comments(spot_id)
+
+        qso = self.get_qso_from_spot(spot_id)
+        ref = self.get_reference(spot.spot_source, spot.reference)
+
+        # get the multi-op and nfer data
+        all_cmts = self.db.get_spot_comments(spot.activator, spot.reference)
+
+        others, other_parks = get_multi_data(spot.activator, all_cmts)
+
+        return self._response(
+            True,
+            '',
+            qso=qso,
+            park=ref,
+            other_ops=others,
+            nfers=other_parks)
+
+    def _initialize(self):
+        self.extras._initialize_migration_flag()
+
     def _do_update(self, spots: dict[any]):
         '''
         The main update method. Called on a timer
@@ -976,27 +999,27 @@ class JsApi:
         start = time.perf_counter()
 
         max_age: int = self.db.config.get_value("max_spot_age")
+        p_cfg = self._get_program_cfg()
 
         try:
             logging.info("acquiring lock for update")
-            if not self.lock.acquire(timeout=4.0):
-                logging.error('no lock aquired')
+            if not self.lock.acquire(timeout=10.0):
+                logging.error('no lock acquired')
                 return
             self.db.delete_spots()
-            self.programs["POTA"].update_spots(spots["POTA"], self._metadata)
-            self.programs["SOTA"].update_spots(spots["SOTA"], self._metadata)
-            self.programs["WWFF"].update_spots(spots["WWFF"], self._metadata)
-            self.programs["WWBOTA"].update_spots(spots["WWBOTA"], self._metadata)  # noqa: E501
+
+            for sig in p_cfg.keys():
+                enabled = p_cfg[sig]
+                if enabled:
+                    p = self.programs[sig]
+                    p.update_spots(spots[sig], self._metadata)
 
             # remove any super old spots
             self.db.spots.delete_stale_spots(max_age)
 
             # commit all spot changes from programs
             self.db.session.commit()
-
             logging.info("spots updated for programs")
-            self.lock.release()
-            logging.info("update lock released")
         except ConnectionError as con_ex:
             logging.warning("Connection error in do_update: ")
             logging.exception(con_ex)
@@ -1007,12 +1030,13 @@ class JsApi:
         finally:
             if self.lock.locked():
                 self.lock.release()
+            logging.info("update lock released")
 
             end = time.perf_counter()
             elapsed_time = end - start
             logging.debug(f"do_update Elapsed time: {elapsed_time:.6f} secs")
             # trigger front end to know the main update method is over.
-            self._call_js('workingDone')
+            call_js('workingDone')
 
     def _empty_park_updater(self):
         def get_park(park: Park):
@@ -1049,10 +1073,44 @@ class JsApi:
         return self._response(
             True, "Park Data updated successfully", persist=True)
 
-    def _get_activator(self, callsign: str) -> Activator:
-        ''''
-        Gets the activator model from the db or pulls the data to create a
-        new one or update and old one.
+    def _get_activator_qrz(self, callsign: str) -> Union[Activator, int]:
+        '''
+        Attempts to use the qrz.com lookup service to get build an activator
+        row in the database.
+
+        qrz.com subscription required for full info.
+
+        :returns Activator | int: object or int indicating status: 0 for no qrz
+            password found, or -1 for exception during lookup
+        '''
+
+        logging.debug("_get_activator_qrz")
+
+        user = self.db.config.get_value('qrz_username')
+
+        pw = keyring.get_password('hl_qrz', user)
+
+        if pw is None:
+            logging.debug('qrz.com password is not set. skipping lookup')
+            return 0
+
+        try:
+            callsign_data = lookup_callsign(user, pw, callsign)
+            if callsign_data:
+                logging.debug(f"callsign lookup data: {callsign_data}")
+                with self.lock:
+                    self.db.add_activator_from_qrz(callsign_data)
+                return self.db.get_activator(callsign)
+        except Exception as e:
+            logging.error('error looking up callsign via qrz.com', exc_info=e)
+            return -1
+
+    def _get_activator_pota(self, callsign: str) -> Activator:
+        '''
+        Gets the activator model from the db or pulls the data from the POTA
+        API to create a new row (or update and old one).
+
+        :returns Activator: object or None if no POTA account is found
         '''
         def update():
             logging.info("activator needs update from POTA API...")
@@ -1068,7 +1126,11 @@ class JsApi:
             return update()
         else:
             # check timestamp
-            if (datetime.datetime.utcnow() - ac.updated > timedelta(days=1)):
+            now = datetime.datetime.now(datetime.timezone.utc)
+            last_upd: datetime.datetime = ac.updated
+            last_upd = last_upd.replace(tzinfo=datetime.timezone.utc)
+            if (now - last_upd > timedelta(days=7)):
+                logging.debug(f"activator info is old. last: {last_upd}")
                 return update()
 
         return ac
@@ -1167,40 +1229,13 @@ class JsApi:
             # logging.debug(f"alerting w this {js}")
             webview.windows[0].evaluate_js(js)
 
-    def _handle_wsjtx(self):
-        if self._wsjtx is None:
-            return
-
-        if self._wsjtx.is_wsjtx_alive() > 1:
-            logging.error("WSJTX is offline. Missed heartbeat packets")
-            self._call_js_param('set_wsjtx_status', 0)
-            return
-
-        self._call_js_param('set_wsjtx_status', 1)
-
-        colors = ColorConfig(
-            self.db.config.get_value('wsjtx_hunted_fg'),
-            self.db.config.get_value('wsjtx_hunted_bg'),
-            self.db.config.get_value('wsjtx_spot_fg'),
-            self.db.config.get_value('wsjtx_spot_bg'),
-            self.db.config.get_value('wsjtx_new_ref_fg'),
-            self.db.config.get_value('wsjtx_new_ref_bg')
-        )
-
-        # tell wsjtx-to highlight these calls
-        x = self.db.spots.get_wsjtx_spots()
-        logging.debug(f"highlighting wsjtx #{len(x)} spots")
-        for s in x:
-            self._wsjtx.highlight_call(
-                s.activator, s.hunted, s.park_hunts == 0, colors)
-
     def _wsjtx_log_handle(self, adif: str):
         # take the adif from clicking log qso button on wsjtx and
         # stuff it into hunterlog
         logging.info("got adif to log from wsjtx")
         logging.debug(adif)
 
-        self._call_js('setWorking')
+        call_js('setWorking')
 
         enriched = False
         qso, spot = self._adif_to_enriched_qso(adif)
@@ -1227,65 +1262,20 @@ class JsApi:
             success, resp = self._log_qso_remote(qso)
             if not success:
                 logging.error(f"error sending WSJT-X QSO to logger: {resp}")
-                self._call_js_param('showFailurePopup', f'Logging error: {resp}')  # noqa: E501
-                self._call_js('getSpots')
+                call_js_param('showFailurePopup', f'Logging error: {resp}')  # noqa: E501
+                call_js('getSpots')
                 return
 
         msg = 'WSJT-X QSO (e) Logged' if enriched else 'WSJT-X QSO Logged'
-        self._call_js_param('showSuccessPopup', msg)
-        self._call_js('getSpots')
+        call_js_param('showSuccessPopup', msg)
+        call_js('getSpots')
 
     def _wsjtx_status_handler(self, status: int):
         if status == 2:
             # wsjtx most likely offline. prob set a value in api
             logging.warning("wsjtx down")
 
-        self._call_js_param('set_wsjtx_status', status)
-
-    def _call_js(self, method: str):
-        '''
-        Executes the JS method on the pywebview state object.
-
-        Method must take no parameters and the return is ignored.
-        '''
-        def get_js(m: str):
-            return """
-                if (window.pywebview.state !== undefined &&
-                    window.pywebview.state.{m} !== undefined) {{
-                    window.pywebview.state.{m}();
-                }}
-                """.format(m=method)
-
-        if len(webview.windows) > 0:
-            js = get_js(method)
-            logging.debug(f'calling {method} in frontend')
-            try:
-                webview.windows[0].evaluate_js(js)
-            except Exception as ex:
-                logging.error(f'error executing JS {js}', exc_info=ex)
-
-    def _call_js_param(self, method: str, param):
-        '''
-        Executes the JS method on the pywebview state object.
-
-        Target js method must take 1 parameter. Passed in param Will be
-        json.dumps'd
-        '''
-        def get_js(m: str):
-            return """
-                if (window.pywebview.state !== undefined &&
-                    window.pywebview.state.{m} !== undefined) {{
-                    window.pywebview.state.{m}({p});
-                }}
-                """.format(m=method, p=json.dumps(param))
-
-        if len(webview.windows) > 0:
-            js = get_js(method)
-            logging.debug(f'calling {method} in frontend')
-            try:
-                webview.windows[0].evaluate_js(js)
-            except Exception as ex:
-                logging.error(f'error executing JS {js}', exc_info=ex)
+        call_js_param('set_wsjtx_status', status)
 
     def _adif_to_enriched_qso(self, adif: str) -> tuple[Qso, Spot]:
         '''
@@ -1301,6 +1291,8 @@ class JsApi:
         q.sig_info = ''
         q.tx_pwr = def_pwr
         q.rx_pwr = def_pwr
+
+        logging.debug(f"finding spot to enrich qso for {q.call}...")
 
         # find a spot in current spots to enrich the qso data
         spot = self.db.spots.get_wsjtx_spot(callsign=q.call)
