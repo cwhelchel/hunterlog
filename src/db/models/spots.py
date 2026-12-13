@@ -1,5 +1,6 @@
 from datetime import datetime
 import logging as L
+from marshmallow import EXCLUDE
 import sqlalchemy as sa
 from sqlalchemy.ext.declarative import declarative_base
 from marshmallow_sqlalchemy import SQLAlchemyAutoSchema
@@ -28,6 +29,11 @@ class Spot(Base):
     invalid = sa.Column(sa.Boolean, nullable=True)
     name = sa.Column(sa.String())
     locationDesc = sa.Column(sa.String)
+
+    # added while i was in the middle of publishing 0.0.12. this is probably
+    # good to have but need to figure out format for next version.
+    otherReferences = sa.Column(sa.String) 
+
     grid4 = sa.Column(sa.String(4))
     grid6 = sa.Column(sa.String(6))
     latitude = sa.Column(sa.Float)
@@ -187,6 +193,7 @@ class SpotSchema(SQLAlchemyAutoSchema):
     class Meta:
         model = Spot
         load_instance = True
+        unknown = EXCLUDE  # keep a 0.0.12 from ever happening again
 
 
 Base.metadata.create_all(engine)

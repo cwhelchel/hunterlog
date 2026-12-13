@@ -31,7 +31,7 @@ logging = L.getLogger(__name__)
 # L.getLogger('sqlalchemy.engine').setLevel(L.INFO)
 
 
-VER_FROM_ALEMBIC = '1ee1106ba8ba'
+VER_FROM_ALEMBIC = '0714884fbdec'
 '''
 This value indicates the version of the DB scheme the app is made for.
 
