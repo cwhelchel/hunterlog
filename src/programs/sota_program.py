@@ -6,6 +6,7 @@ from db.models.parks import Park
 from db.models.qsos import Qso
 from programs.apis.iapi import IApi
 from programs.program import Program
+from db.db import DataBase
 from db.models.spots import Spot
 import sqlalchemy as sa
 import logging as L
@@ -18,6 +19,13 @@ log = L.getLogger(__name__)
 
 
 class SotaProgram(Program):
+
+    def __init__(self, db: DataBase):
+        super().__init__(db)
+        # seen_regions is read for every program, enabled or not.
+        # update_spots only runs for enabled ones, so without this a
+        # disabled program crashes the background update thread.
+        self.regions = list[str]()
 
     @property
     def seen_regions(self) -> list[str]:
