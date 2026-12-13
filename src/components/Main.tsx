@@ -146,8 +146,8 @@ export default function Main() {
                     sx={{
                         "&.MuiGrid-root": { backgroundColor: (theme) => theme.palette.background.default }
                     }}
-                    overflow='hidden'
-                    className='sticky'
+                    // overflow='hidden'
+                    // className='sticky'
                     direction="row"
                     justifyContent="space-evenly"
                     spacing={{ xs: 1, md: 1 }}

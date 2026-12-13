@@ -275,16 +275,18 @@ export default function ScanButton() {
                     &lt;
                 </Button>
             </Tooltip>
-            <Button
-                variant="contained"
-                size='small'
-                color={isScanning ? "secondary" : "primary"}
-                onClick={handleScanClick}
-                disabled={disabled}
-                startIcon={isScanning ? <SpinningIcon /> : <PlayCircleOutlineIcon />}
-            >
-                {isScanning ? "Stop" : "Scan"}
-            </Button>
+            <Tooltip title={'Ctrl + Space'}>
+                <Button
+                    variant="contained"
+                    size='small'
+                    color={isScanning ? "secondary" : "primary"}
+                    onClick={handleScanClick}
+                    disabled={disabled}
+                    startIcon={isScanning ? <SpinningIcon /> : <PlayCircleOutlineIcon />}
+                >
+                    {isScanning ? "Stop" : "Scan"}
+                </Button>
+            </Tooltip>
             <Tooltip title={'Next Spot, Ctrl + right arrow'}>
                 <Button
                     sx={{
