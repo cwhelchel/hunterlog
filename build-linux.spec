@@ -90,7 +90,7 @@ os.makedirs(os.path.dirname('{0}/data/'.format(DISTPATH)), exist_ok=True)
 # continent files
 shutil.copytree('./data', '{0}/data/'.format(DISTPATH), dirs_exist_ok=True)
 
-if hl_ver == semver.Version(0, 0, 12):
+if hl_ver == semver.Version(0, 0, 12) or hl_ver == semver.Version(0, 0, 13):
     # this version is the first to install a version of HL that uses
     # platformdirs to store all the HL data. We want to ask the users if they
     # want to migrate from the old manually installed locations.
