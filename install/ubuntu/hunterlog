@@ -11,6 +11,8 @@ if [ ! -d "$DATA_DIR" ]; then
     mkdir -p "$DATA_DIR" 
     cp -r "/opt/hunterlog/data" "$DATA_DIR"
     echo "created local hunterlog dir"
+    cp "/opt/hunterlog/logging.conf" "$DATA_DIR/logging.conf"
+    echo "copied default logging.conf"
 fi
 
 if [ ! -d "$HL_DATA_DIR" ]; then
