@@ -89,13 +89,15 @@ def migrate_old_files(user_dir: Path, force: bool = False) -> bool:
     print("starting file migration...")
 
     old_db_file = user_dir / "spots.db"
-    old_log_conf_file = user_dir / "logging.conf"
+    # old_log_conf_file = user_dir / "logging.conf"
     old_adif_log_file = user_dir / "hunter.adi"
     old_data_dir = user_dir / "data"
     res: list[bool] = []
 
     res.append(_copy2(old_db_file, database_file))
-    res.append(_copy2(old_log_conf_file, log_conf_file))
+
+    # dont migrate old logging.conf - it'll break future logging attempts
+    # res.append(_copy2(old_log_conf_file, log_conf_file))
 
     # this one is special. it moves from program_dir/hunter.adi to
     # program_dir/data/hunter.adi

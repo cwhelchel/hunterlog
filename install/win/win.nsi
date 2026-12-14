@@ -19,6 +19,7 @@ RequestExecutionLevel user
 ; Set the default installation directory to %LOCALAPPDATA%\Programs\AppName
 InstallDir "$LOCALAPPDATA\Programs\${APP_NAME}"
 
+!define HL_LOCALAPP_DIR "$LOCALAPPDATA\${APP_NAME}"
 
 !define HL_DATA_DIR "$LOCALAPPDATA\${APP_NAME}\data"
 
@@ -94,6 +95,10 @@ Section "InstallUserData"
 
     ; Extracts default config files into that folder
     File /r "..\..\dist\data\*.*"
+
+    ; default logging.conf needs to go here
+    SetOutPath "${HL_LOCALAPP_DIR}"
+    File "..\..\dist\logging.conf"
 SectionEnd
 
 ; ============================================================================

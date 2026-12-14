@@ -648,7 +648,7 @@ export default function QsoEntry() {
                             setQso({ ...qso, sig_info: e.target.value });
                         }} />
                 </Grid>
-                <Grid item xs={6} lg={2}>
+                <Grid item xs={4} lg={2}>
                     <TextField id="grid" label="Grid"
                         value={qso.gridsquare}
                         inputProps={{ style: textFieldStyle }}
@@ -656,10 +656,10 @@ export default function QsoEntry() {
                             setQso({ ...qso, gridsquare: e.target.value });
                         }} />
                 </Grid>
-                <Grid item xs={6} lg={3}>
+                <Grid item xs={4} lg={3}>
                     <QsoTimeEntry qsoTime={qsoTime} setQsoTime={setQsoTime} />
                 </Grid>
-                <Grid item xs={12} lg={5}>
+                <Grid item xs={4} lg={5}>
                     <TextField id="comments" label="Comments"
                         value={qso.comment}
                         fullWidth={true}
