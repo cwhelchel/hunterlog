@@ -90,9 +90,8 @@ class WwbotaProgram(Program):
             # locationDesc could be null
             if to_add.locationDesc:
                 loc = to_add.locationDesc.split('|')[0]
-                to_add.continent = WwbotaProgram.continents.find_continent_wwbota(
-                    loc
-                )
+                to_add.continent = WwbotaProgram.continents \
+                    .find_continent_wwbota(loc)
                 self.regions.append(loc)
 
             statement = sa.select(Spot) \
@@ -337,7 +336,7 @@ class WwbotaProgram(Program):
             is_multi_bunker = True
             for other_ref in json["references"]:
                 result.append(other_ref)
-                s.locationDesc += '|' + other_ref['reference']
+                # s.locationDesc += '|' + other_ref['reference']
 
         s.name = first['name']
         if is_multi_bunker:
