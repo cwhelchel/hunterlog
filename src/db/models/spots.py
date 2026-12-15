@@ -32,7 +32,7 @@ class Spot(Base):
 
     # added while i was in the middle of publishing 0.0.12. this is probably
     # good to have but need to figure out format for next version.
-    otherReferences = sa.Column(sa.String) 
+    otherReferences = sa.Column(sa.String)
 
     grid4 = sa.Column(sa.String(4))
     grid6 = sa.Column(sa.String(6))

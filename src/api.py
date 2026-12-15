@@ -972,7 +972,11 @@ class JsApi:
         # get the multi-op and nfer data
         all_cmts = self.db.get_spot_comments(spot.activator, spot.reference)
 
-        others, other_parks = get_multi_data(spot.activator, all_cmts)
+        others, other_parks = get_multi_data(
+            spot.activator,
+            all_cmts,
+            spot.otherReferences
+        )
 
         return self._response(
             True,
