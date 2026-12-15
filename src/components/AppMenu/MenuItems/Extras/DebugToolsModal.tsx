@@ -13,6 +13,13 @@ export default function DebugToolsModal({ isOpen, onClose }: DebugToolsModalProp
     const { addMessage } = useMessageQueue();
     const [isWorking, setIsWorking] = React.useState(false);
 
+    // python log levels:
+    // 0 = notset
+    // 10 = debug
+    // 20 = info
+    // 30 = warning
+    // 40 = error
+    const [logLevel, setLogLevel] = React.useState<number>(0);
 
     function handleExportQsosClick() {
         if (window.pywebview) {
@@ -60,6 +67,48 @@ export default function DebugToolsModal({ isOpen, onClose }: DebugToolsModalProp
         }
     }
 
+    function handleLoggingLevelChange(val: number) {
+        setLogLevel(val);
+
+        if (window.pywebview) {
+            let x = '';
+            if (val === 10)
+                x = 'DEBUG';
+            else if (val === 20)
+                x = 'INFO';
+            else if (val === 30)
+                x = 'WARNING';
+            else if (val === 40)
+                x = 'ERROR';
+            const p = window.pywebview.api.extras.set_logging_level(x);
+            p.then((resp: string) => {
+                const j = checkApiResponse2(resp, addMessage);
+                console.log('set_logging_level', j);
+            })
+        }
+    }
+
+    function initState() {
+        const x = window.pywebview.api.extras.get_logging_level();
+        x.then((x: string) => {
+            const resp = checkApiResponse2(x, addMessage);
+            if (resp.success) {
+
+                const level = Number(resp.log_level);
+                setLogLevel(level);
+            }
+        });
+
+    }
+    React.useEffect(() => {
+        if (window.pywebview !== undefined && window.pywebview.api !== null) {
+            initState();
+        }
+        else {
+            window.addEventListener('pywebviewready', initState);
+        }
+    }, []);
+
     return (
         <HlModal2
             isOpen={isOpen}
@@ -78,14 +127,15 @@ export default function DebugToolsModal({ isOpen, onClose }: DebugToolsModalProp
                 HL is configured to use no more than 10 MB for log files.
             </Typography>
             <Select
-                value={0}
+                value={logLevel}
                 label="Logger Type"
-                onChange={(_e) => {
+                onChange={(e) => {
+                    handleLoggingLevelChange(Number(e.target.value));
                 }}>
-                <MenuItem value={0}>DEBUG</MenuItem>
-                <MenuItem value={1}>INFO</MenuItem>
-                <MenuItem value={2}>WARNING</MenuItem>
-                <MenuItem value={3}>ERROR</MenuItem>
+                <MenuItem value={10}>DEBUG</MenuItem>
+                <MenuItem value={20}>INFO</MenuItem>
+                <MenuItem value={30}>WARNING</MenuItem>
+                <MenuItem value={40}>ERROR</MenuItem>
             </Select>
 
             <Divider>Backup Park Info</Divider>

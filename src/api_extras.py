@@ -1,4 +1,5 @@
 
+import configparser
 import json
 import os
 import platform
@@ -7,6 +8,7 @@ import time
 import webview
 from db.db import DataBase
 from db.models.parks import ParkSchema
+from fs import glob
 from fs.data_file import DataFile
 from programs.program import Program
 import logging as L
@@ -204,6 +206,38 @@ class ExtrasApi:
             log.exception("Error exporting QSOs to ADIF file")
             return _response(
                 False, "Error exporting QSOs from DB", ext=str(ex))
+
+    def set_logging_level(self, log_level: str):
+        log.debug(f'setting root logger log_level to {log_level}')
+
+        # setting root should affect all getLogger(__name__) loggers
+        obj = L.getLogger("root")
+        obj.setLevel(level=log_level)
+
+        # persist the changes to the logging.conf file
+        try:
+            df = glob.log_conf_file
+            log.info(f'log df path: {df}')
+            config = configparser.ConfigParser()
+            config.read(df)
+            config['logger_root']['level'] = log_level
+            with open(df, 'w', encoding='utf-8') as out:
+                config.write(out)
+        except Exception as ex:
+            log.error('error writing logging.conf', exc_info=ex)
+            return _response(False, 'Update of logging.conf file failed.')
+
+        return _response(True, '')
+
+    def get_logging_level(self):
+        log.debug('getting log level')
+
+        # setting root should affect all getLogger(__name__) loggers
+        obj = L.getLogger("root")
+        level = obj.getEffectiveLevel()
+
+        log.debug(f'current log level {level}')
+        return _response(True, '', log_level=level)
 
     def _initialize_migration_flag(self):
         # check for migration flag
