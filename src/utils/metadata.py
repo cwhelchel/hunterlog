@@ -41,6 +41,9 @@ class Metadata:
         # down to the queries it already makes
         use_basecall = self._db.config.get_value('hunted_use_basecall')
 
+        if spots_parsed is None:
+            return
+
         for s in spots_parsed:
             # log.debug(f"parsed spot for metadata {s}")
 
