@@ -1,6 +1,4 @@
 
-import './PairingArea.scss'
-
 import React, { useState } from "react";
 
 import { checkApiResponse2 } from '../../Utilities/util';
