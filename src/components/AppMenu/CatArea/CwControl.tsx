@@ -4,10 +4,25 @@ import React from "react";
 import { checkApiResponse2 } from "../../Utilities/util";
 import { useMessageQueue } from "../../MessageContext";
 
+const HL_CW_SPEED_KEY = "HL_CW_SPEED_WPM"
+
 export default function CwControl() {
 
     const { addMessage } = useMessageQueue();
-    const [speed, setSpeed] = React.useState(20);
+    const [speed, setSpeed] = React.useState<number>(() => {
+        let saved = localStorage.getItem(HL_CW_SPEED_KEY);
+        if (saved === null) {
+            // load in a reasonable default
+            localStorage.setItem(HL_CW_SPEED_KEY, '20');
+            saved = '20';
+        }
+        return Number(saved);
+    });
+
+    React.useEffect(() => {
+        const newVal = speed.toString();
+        localStorage.setItem(HL_CW_SPEED_KEY, newVal);
+    }, [speed]);
 
     function modSpeed(modVal: number) {
         console.log('modSpeed', modVal, speed);
