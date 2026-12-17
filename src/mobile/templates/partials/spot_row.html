@@ -1,0 +1,29 @@
+<p id="status-rows" class="status" role="status" aria-live="polite">
+    {{ spots | length }} spots from desktop
+</p>
+
+{% for row in spots %}
+<button class="spot {{ 'hunted' if row.hunted }} {{ 'atno' if row.park_hunts == 0}}" type="button"
+    onclick="selectSpot(this)" data-row="{{ row | tojson | forceescape }}">
+    <div style="display:flex;justify-content: space-between;">
+        <strong>{{ row.activator }} · {{ row.reference }}</strong>
+        <div>{{ row.spot_source }}</div>
+    </div>
+
+    <div style="display:flex;justify-content: space-between;">
+        <div>{{ row.frequency }} kHz · {{ row.mode }}</div>
+        {% if row.spot_source == "SOTA" %}
+            <div class="muted park-name">{{ row.name or "" }}</div>
+        {% elif row.spot_source == "POTA" %}
+            <div class="muted park-name">{{ row.name or "" }}</div>
+        {% else %}
+            <div class="muted park-name">{{ row.parkName or row.name or "" }}</div>
+        {% endif %}
+    </div>
+
+    <div style="display:flex;justify-content: space-between;">
+        <div class="muted">{{ row.comments or '' }}</div>
+        <div class="muted">{{ row.locationDesc or '' }}</div>
+    </div>
+</button>
+{% endfor %}

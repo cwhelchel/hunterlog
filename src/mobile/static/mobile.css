@@ -1,0 +1,232 @@
+:root {
+    color: #17221a;
+    background: #f3f6f3;
+    font: 16px system-ui, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+button,
+input,
+textarea {
+    font: inherit;
+}
+
+button {
+    padding: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #305c3e;
+    color: white;
+    font-weight: 650;
+}
+
+button:disabled {
+    opacity: 0.55;
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 14px 16px;
+    background: #305c3e;
+    color: white;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+main {
+    max-width: 680px;
+    margin: auto;
+    padding: 14px;
+}
+
+.spot,
+.panel {
+    margin: 10px 0;
+    padding: 14px;
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 1px 5px #0001;
+}
+
+.spot {
+    width: 100%;
+    border: 1px solid #dce5dc;
+    color: inherit;
+    text-align: left;
+}
+
+.spot strong {
+    font-size: 1.05rem;
+}
+
+.spot.hunted {
+    text-decoration: line-through;
+    opacity: 0.50;
+}
+
+.spot.atno {
+    background-color: #97f197;
+}
+
+.park-name {
+    text-wrap: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.panel h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+}
+
+.muted {
+    color: #5d6b60;
+    font-size: 0.9rem;
+}
+
+label {
+    display: block;
+    margin: 10px 0 4px;
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #aeb9af;
+    border-radius: 7px;
+    background: white;
+}
+
+textarea {
+    min-height: 70px;
+    resize: vertical;
+}
+
+.form-row {
+    display: flex;
+    gap: 8px;
+}
+
+.form-row>* {
+    flex: 1;
+    min-width: 0;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.status {
+    padding: 10px 0;
+    color: #305c3e;
+}
+
+.status.error {
+    color: #9e2525;
+}
+
+.full-width {
+    width: 100%;
+}
+
+.half-width {
+    width: 50%;
+}
+
+.connect-button {
+    margin-top: 12px;
+}
+
+.log-button {
+    margin-top: 14px;
+}
+
+.log-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+    background: #46865a;
+}
+
+.log-button:active {
+    transform: translateY(1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.caption {
+    margin-top: 0.25rem;
+    font-size: 0.85rem;
+    color: #555;
+}
+
+#code {
+    /* Sizing & Typography */
+    /* width: 210px; */
+    height: 55px;
+    font-family: monospace;
+    font-size: 28px;
+    font-weight: bold;
+    color: #1a1a1a;
+
+    /* Align characters into the center of each drawn box */
+    padding-left: 15px;
+    letter-spacing: 38px;
+
+    /* Remove default browser styling */
+    border: none;
+    outline: none;
+    background: transparent;
+}
+
+@media (max-width: 480px) {
+    .park-name {
+        max-width: 200px;
+    }
+}
+
+#filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+}
+
+.filter {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.filter label {
+    font-size: 14px;
+}
+
+.filter select {
+    width: 100%;
+    min-width: 50px;
+    min-height: 44px;
+    font-size: 14px;
+    line-height: 1.1;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    /* padding: 0.0rem 0.0rem 0.00rem 0.0rem; */
+}

@@ -9,7 +9,10 @@ certifi>=2024.07.04
 cffi>=1.17.1
 charset-normalizer==3.3.2
 clr-loader==0.2.6
+colorama==0.4.6
+cryptography==51.0.1
 future==1.0.0; platform_system == "Darwin"
+Flask>=3.0
 greenlet>= 3.1.0
 gridtools==1.0.0.post1
 idna>=3.7
@@ -27,6 +30,7 @@ marshmallow-sqlalchemy==1.0.0
 modulegraph>=0.19.7; platform_system == "Darwin"
 packaging==23.2
 pefile==2023.2.7
+pillow==11.3.0
 proxy-tools==0.1.0
 py2app==0.28.10; platform_system == "Darwin"
 pycairo==1.26.0; platform_system == "Linux"
@@ -40,6 +44,7 @@ pythonnet==3.0.3; platform_system != "Darwin"
 pywebview==5.1
 pywin32==306; platform_system == "Windows"
 pywin32-ctypes==0.2.2; platform_system == "Windows"
+qrcode==8.2
 requests>=2.32.0
 requests-cache>=1.2.1
 semver==3.0.4

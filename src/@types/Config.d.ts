@@ -40,7 +40,8 @@ export interface UserConfig {
     wsjtx_fwd_remote_logger: boolean,
     max_spot_age: number,
     enable_wavelog_int: boolean,
-    qrz_username: string
+    qrz_username: string,
+    enable_mobile_server: boolean,
 }
 
 export interface ConfigVer2 {

@@ -11,9 +11,8 @@ import CondxArea from './CondxArea/CondxArea';
 import WsjtxArea from './WsjtxArea/WsjtxArea';
 import CatArea from './CatArea/CatArea';
 import { checkApiResponse2 } from '../Utilities/util';
+import PairingArea from './PairingArea/PairingArea';
 
-const LIGHT_COLOR = '#53BD75';
-const DARK_COLOR = '#0b262e';
 
 export default function RightArea() {
     const currentVal = window.localStorage.getItem('SHOW_BAND_CONDX') || '1';
@@ -21,16 +20,8 @@ export default function RightArea() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { contextData, setData } = useAppContext();
     const [showBandCondx, setShowBandCondx] = React.useState(parseInt(currentVal) == 1 ? true : false);
-    const [backgroundColor, setBackgroundColor] = React.useState(DARK_COLOR);
 
     const [showWsjtx, setShowWsjtx] = React.useState(true);
-
-    React.useEffect(() => {
-        if (contextData.themeMode == 'dark')
-            setBackgroundColor(DARK_COLOR)
-        else if (contextData.themeMode == 'light')
-            setBackgroundColor(LIGHT_COLOR)
-    }, [contextData.themeMode]);
 
     React.useEffect(() => {
         if (contextData.showBandCondx)
@@ -91,6 +82,7 @@ export default function RightArea() {
             {showWsjtx &&
                 <WsjtxArea />
             }
+            <PairingArea />
             <CatArea />
 
         </Box>

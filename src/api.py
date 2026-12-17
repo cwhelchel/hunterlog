@@ -114,6 +114,25 @@ class JsApi:
         ss = SpotSchema(many=True)
         return ss.dumps(spots)
 
+    def query_for_spot(self, activator: str, reference: str):
+        """
+        Retrieve a spot matching an activator and reference.
+
+        :param str activator: activator callsign
+        :param str reference: program's reference being activated
+        :returns int: found spot id
+        """
+        try:
+            logging.debug(f'querying for spot {activator} @ {reference}...')
+            spot = self.db.spots.get_spot_by_actx(activator, reference)
+
+            json = SpotSchema().dumps(spot)
+            logging.debug(f'query returned: {json}')
+            return json
+        except Exception as ex:
+            logging.error("Error in query_for_spot", exc_info=ex)
+            return self._response(False, 'Spot query failed')
+
     def get_spot_comments(self, spot_id: int):
         spot = self.db.spots.get_spot(spot_id)
 

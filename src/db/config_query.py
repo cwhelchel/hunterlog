@@ -422,6 +422,15 @@ class ConfigQuery:
             'enabled': 'True',
             'editable': 'False'
         },
+        {
+            'key': 'enable_mobile_server',
+            'val': '0',
+            'type': 'bool',
+            'description': 'True to turn on internal web server to operate remotely (in development)',  # NOQA E501
+            'group': 'general',
+            'enabled': 'True',
+            'editable': 'True'
+        },
     ]
 
     def __init__(self, session: scoped_session):

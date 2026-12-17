@@ -15,6 +15,7 @@ from splash import run_show_splash
 from utils.entrypoint import get_entrypoint, set_interval
 from utils.hl_files import HunterlogFiles
 from utils.streamlogger import StreamToLogger
+from mobile.mobile_server import MobileServer
 from version import __version__
 
 from fs.glob import configure_logging, get_app_dir, database_file, log_file
@@ -22,6 +23,7 @@ from fs.glob import configure_logging, get_app_dir, database_file, log_file
 log = None
 window = None
 the_api = None
+mobile_server = None
 started = False
 
 
@@ -82,6 +84,9 @@ def update_ticker(t: DownloadThread, splash_queue: multiprocessing.Queue):
     the_api._do_update(spot_arr)
     refresh_frontend()
 
+    if mobile_server:
+        mobile_server.refresh_spots()
+
     if not started:
         # this has to be kicked once to start the thread. And it needs to be
         # run after the main update
@@ -97,11 +102,15 @@ def background_update_ticker():
 
 def on_closing():
     # this crashes on linux
-    sz = (window.width, window.height)
-    pos = (window.x, window.y)
-    log.debug(f"close: saving window data: {sz}")
-    the_api._store_win_size(sz)
-    the_api._store_win_pos(pos)
+    try:
+        sz = (window.width, window.height)
+        pos = (window.x, window.y)
+        log.debug(f"close: saving window data: {sz}")
+        the_api._store_win_size(sz)
+        the_api._store_win_pos(pos)
+    finally:
+        if mobile_server is not None:
+            mobile_server.stop()
 
 
 def on_maximized():
@@ -139,6 +148,13 @@ def on_closing_linux():
         the_api._store_win_pos(pos)
     except Exception as ex:
         log.error("linux close handler", exc_info=ex)
+    finally:
+        if mobile_server is not None:
+            mobile_server.stop()
+
+
+def on_frontend_loaded():
+    pass
 
 
 def dl_callback(spots: dict[str, any]):
@@ -220,6 +236,22 @@ def main():
 
     global the_api
     the_api = JsApi()
+    use_server = the_api.db.config.get_value("enable_mobile_server")
+    log.debug(f'enable_mobile_server {use_server}')
+
+    global mobile_server
+
+    if bool(use_server):
+        mobile_server = MobileServer(the_api, on_qso_logged=refresh_frontend)
+        mobile_server.start()
+        log.info(f"mobile web server listening on port {mobile_server.port}")
+        the_api.extras.set_pairing_code(mobile_server.pair_code)
+        address = mobile_server.server_lan_ip
+        the_api.extras.set_mobile_server_ip(address, mobile_server.port)
+    else:
+        mobile_server = None
+        the_api.extras.set_mobile_server_ip('none', 0)
+        the_api.extras.set_pairing_code('none')
 
     args = parse_hl_args()
 
@@ -266,6 +298,7 @@ def main():
         y=y,
         min_size=(800, 600),
         text_select=True)
+    window.events.loaded += on_frontend_loaded
 
     the_system = platform.system()
     if the_system == 'Windows' or the_system == 'Darwin':

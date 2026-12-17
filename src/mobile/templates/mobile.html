@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#305c3e">
+    <title>Hunterlog Mobile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile.css') }}">
+    <script src="{{ url_for('static', filename='mobile.js') }}" defer></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="toolbar">
+            <h1>Hunterlog Mobile</h1>
+            <button id="refresh" type="button">Refresh</button>
+        </div>
+    </header>
+
+    <main>
+        <section id="auth" class="panel">
+            <h2>Connect to your desktop</h2>
+            <p class="muted">
+                The current remote device is not paired with Hunterlog. Click this
+                button to go to the pairing page.
+            </p>
+            <button id="connect" class="full-width connect-button" type="button"
+                onclick="window.location.href='{{ url_for('pair_page') }}'; ">
+                Go to Pair Page
+            </button>
+        </section>
+
+
+        <section id="editor" class="panel hidden">
+            <h2 id="qso-title">Log contact</h2>
+
+            <label for="call">Callsign</label>
+            <input id="call" autocomplete="off" autocapitalize="characters">
+
+            <div class="form-row">
+                <div>
+                    <label for="freq">Frequency (kHz)</label>
+                    <input id="freq" inputmode="decimal">
+                </div>
+                <div>
+                    <label for="mode">Mode</label>
+                    <input id="mode" autocapitalize="characters">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div>
+                    <label for="rst_sent">RST sent</label>
+                    <input id="rst_sent">
+                </div>
+                <div>
+                    <label for="rst_recv">RST received</label>
+                    <input id="rst_recv">
+                </div>
+            </div>
+
+            <label for="time_on">Contact time</label>
+            <input id="time_on" type="datetime-local">
+            <small id="time_on-help" class="caption">
+                Displayed as local time but saved as UTC.
+            </small>
+
+            <label for="comment">Comment</label>
+            <textarea id="comment"></textarea>
+
+            <div class="form-row">
+                <button id="log" class="half-width log-button" type="button">
+                    Log QSO
+                </button>
+                <button id="clear" class="half-width log-button" type="button">
+                    Clear
+                </button>
+            </div>
+        </section>
+
+        <section id="filters" class="panel">
+            <div class="filter">
+                <label for="mode_select">Mode</label>
+                <select id="mode_select" name="mode">
+                    <option value="">---</option>
+                    <option value="cw">CW</option>
+                    <option value="ssb">SSB</option>
+                    <option value="ft8">FT8</option>
+                </select>
+            </div>
+            <div class="filter">
+                <label for="band_select">Band</label>
+                <select id="band_select" name="band">
+                    <option value="">---</option>
+                    <option value="1">160</option>
+                    <option value="2">80</option>
+                    <option value="3">60</option>
+                    <option value="4">40</option>
+                    <option value="5">30</option>
+                    <option value="6">20</option>
+                    <option value="7">17</option>
+                    <option value="8">15</option>
+                    <option value="9">12</option>
+                    <option value="10">10</option>
+                    <option value="11">6</option>
+                    <option value="12">2</option>
+                    <option value="13">70cm</option>
+                </select>
+            </div>
+            <div class="filter">
+                <label for="continent_select">Continent</label>
+                <select id="continent_select" name="continent">
+                    <option value="">---</option>
+                    <option value="AF">Africa</option>
+                    <option value="AN">Antarctica</option>
+                    <option value="AS">Asia</option>
+                    <option value="EU">Europe</option>
+                    <option value="NA">N America</option>
+                    <option value="OC">Oceania</option>
+                    <option value="SA">S America</option>
+                </select>
+            </div>
+        </section>
+
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+
+        <section id="spots" aria-label="Current spots">
+            <!-- 
+                templates/partials/spot_row.html
+            -->
+        </section>
+
+    </main>
+</body>
+
+<script>
+    console.log('tying up SSE stream');
+
+    const evtSource = new EventSource("/stream");
+    evtSource.onmessage = function (event) {
+        console.log('SSE refresh spots...');
+        if (event.data === "reload") {
+            // in mobile.js 
+            refreshList();
+        }
+    };
+</script>
+
+</html>

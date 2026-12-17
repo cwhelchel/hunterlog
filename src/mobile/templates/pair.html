@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#305c3e">
+    <title>Hunterlog Mobile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile.css') }}">
+    <script src="{{ url_for('static', filename='pair.js') }}" defer></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <div class="toolbar">
+            <h1>Hunterlog Mobile</h1>
+            <button id="refresh" type="button">Refresh</button>
+        </div>
+    </header>
+
+    <main>
+        <section id="auth" class="panel">
+            <h2>Connect to your desktop</h2>
+
+            <p class="muted">
+                Enter the access code shown in Hunterlog on your desktop and then
+                click Pair. This will generate a unique token that gets stored in
+                your browser that will be used to access Hunterlog automatically
+            </p>
+            <label for="code">Access code</label>
+            <input id="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" value="{{ pair_code }}">
+
+            <button id="pair-btn" class="full-width connect-button" type="button">
+                Pair
+            </button>
+        </section>
+
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    </main>
+</body>
+
+</html>

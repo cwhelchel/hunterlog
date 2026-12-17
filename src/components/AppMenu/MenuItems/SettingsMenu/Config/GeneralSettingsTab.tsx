@@ -85,6 +85,24 @@ export default function GeneralSettingsTab() {
                         station, as do SM6KZW and LA/SM6KZW.
                     </p>
                 </Stack>
+                <Stack direction={'row'} marginTop={3} spacing={2}>
+                    <FormControlLabel label="Enable mobile web server"
+                        control={
+                            <Checkbox checked={config.enable_mobile_server}
+                                inputProps={{ 'aria-label': 'controlled' }}
+                                onChange={(e) => {
+                                    const val = Boolean(e.target.checked);
+                                    setConfig({ ...config, enable_mobile_server: val });
+                                }} />
+                        } />
+
+                    <p className="modal-config-text"
+                        style={{ width: '60%', marginLeft: 10 }}>
+                        If true, enables an internal webserver that binds to your computers LAN
+                        IP address. You can use this with a VPN to remotely log QSOs. (This is
+                        in development - enable at your own risk!!!)
+                    </p>
+                </Stack>
             </Stack>
         </>
     )

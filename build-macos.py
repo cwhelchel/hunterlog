@@ -22,7 +22,7 @@ ENTRY_POINT = ['src/index.py']
 # sota_associations.json, wwbota_continents.json [cmw]
 HL_DATA = [('', ['data'])]
 
-DATA_FILES = tree('gui')
+DATA_FILES = tree('gui') + tree('src/mobile/templates') + tree('src/mobile/static')
 OPTIONS = {
     'argv_emulation': False,
     'strip': False,

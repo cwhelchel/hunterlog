@@ -140,6 +140,7 @@ export default function ConfigModal() {
         config.max_spot_age = Number(getVar(cfg2, 'max_spot_age'));
         config.enable_wavelog_int = Number(getVar(cfg2, 'enable_wavelog_int')) != 0;
         config.qrz_username = getVar(cfg2, 'qrz_username');
+        config.enable_mobile_server = Number(getVar(cfg2, 'enable_mobile_server')) != 0;
         setConfig(config);
     }
 
@@ -183,6 +184,7 @@ export default function ConfigModal() {
         setVar(config2, "max_spot_age", config.max_spot_age.toString());
         setVar(config2, "enable_wavelog_int", config.enable_wavelog_int.toString());
         setVar(config2, "qrz_username", config.qrz_username);
+        setVar(config2, "enable_mobile_server", config.enable_mobile_server.toString());
         setConfig2(config2);
     }
 

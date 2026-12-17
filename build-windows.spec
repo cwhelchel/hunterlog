@@ -67,6 +67,8 @@ block_cipher = None
 added_files = [
     ('.\\gui', 'gui'),
     ('.\\src\\assets\\logo.png', 'src\\assets'),
+    ('.\\src\\mobile\\templates', 'templates'),
+    ('.\\src\\mobile\\static', 'static'),
     ('.\\alembic.ini', '.'),
     ('.\\src\\alembic_src\\env.py', 'alembic_src'),
     ('.\\src\\alembic_src\\versions\\*', 'alembic_src\\versions'),

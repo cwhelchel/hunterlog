@@ -1,10 +1,13 @@
 
+import base64
 import configparser
+import io
 import json
 import os
 import platform
 import subprocess
 import time
+import qrcode
 import webview
 from db.db import DataBase
 from db.models.parks import ParkSchema
@@ -238,6 +241,44 @@ class ExtrasApi:
 
         log.debug(f'current log level {level}')
         return _response(True, '', log_level=level)
+
+    def set_pairing_code(self, mobile_pairing_code: str):
+        log.debug(f'setting mobile server pair code {mobile_pairing_code}')
+        self.pair_code = mobile_pairing_code
+        return _response(True, '')
+
+    def set_mobile_server_ip(self, address, port):
+        log.debug(f'setting mobile url {address} {port}')
+        if address is None:
+            return _response(False, 'Address is null')
+        addr = f"https://{address}:{port}"
+        self.mobile_server_addr = addr
+        return _response(True, '')
+
+    def get_pairing_code(self):
+        log.debug('getting mobile server pair code')
+        code = self.pair_code
+        return _response(True, '', pairing_code=code)
+
+    def get_pairing_qr_code(self):
+        log.debug('getting mobile server QR code')
+        code = self.pair_code
+        addr = f"{self.mobile_server_addr}/pair?code={code}"
+
+        # version=None and fit=True generates smallest version that fits data
+        qr = qrcode.QRCode(
+            version=None,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(addr)
+        qr.make(fit=True)
+        qr_img = qr.make_image()
+        buffer = io.BytesIO()
+        qr_img.save(buffer, format="PNG")
+        qr_img_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
+        return _response(True, '', qr_code=qr_img_base64, url=addr)
 
     def _initialize_migration_flag(self):
         # check for migration flag
