@@ -300,11 +300,16 @@ class WwbotaProgram(Program):
         s.activator = json['call']
         s.mode = str(json['mode']).upper()
         try:
-            f = str(json['freq']).replace(',', '.')  # locale fix
+            raw = json.get('freq') or '0.0'
+            f = str(raw).replace(',', '.')  # locale fix
             # convert MHz to kHz if freq string is good
-            s.frequency = 0.0 if f == '' else float(f) * 1000
+            if f is None or f == '':
+                s.frequency = 0.0
+            else:
+                s.frequency = float(f) * 1000
         except Exception as ex:
-            log.warning('error reading freq', exc_info=ex)
+            offending = json.get('freq') or ""
+            log.warning(f'error reading freq: {offending}', exc_info=ex)
             s.frequency = 0.0
 
         # pull out first ref. wwbota has better formed multi-ref data.
