@@ -20,16 +20,26 @@ class DataFile:
         name (str): The name of the file
     '''
 
-    def __init__(self, name: str):
+    def __init__(self, name: str, sub_dir: str = ""):
         '''
         Initialize a file system object.
 
         Args:
             name: Name of the file. Can have prepended partial path that will
             be created in data_root location
+            sub_dir: a sub-directory within the HL data dir. Will be created
         '''
         self.name = name
         self.root = hl_data_dir
+        self.sub_dir = sub_dir
+
+        if not self.sub_dir_exists:
+            Path(self.sub_directory).mkdir(exist_ok=True)
+
+        if self.sub_dir_exists:
+            self.root = self.sub_directory
+            # dont want to get into some bugs so clear out sub dir value
+            self.sub_dir = ""
 
     @property
     def full_path(self) -> str:
@@ -37,9 +47,19 @@ class DataFile:
         return os.path.join(self.root, self.name)
 
     @property
+    def sub_directory(self) -> str:
+        '''Returns the complete path to the file system object.'''
+        return os.path.join(self.root, self.sub_dir)
+
+    @property
     def exists(self) -> bool:
         '''Check if the file system object exists.'''
         return os.path.exists(self.full_path)
+
+    @property
+    def sub_dir_exists(self) -> str:
+        '''Returns the complete path to the file system object.'''
+        return os.path.exists(self.sub_directory)
 
     @property
     def is_file(self) -> bool:
