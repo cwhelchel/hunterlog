@@ -1,31 +1,75 @@
 from datetime import datetime, timezone
-import hashlib
-import hmac
 import json
 import logging
-import os
 import secrets
-import socket
 import sys
 import threading
 from pathlib import Path
-import time
 
-from flask import Flask, Response, jsonify, render_template, request, url_for
+from flask import Flask, jsonify, session, render_template, request, url_for
 from werkzeug.serving import make_server
+from flask_socketio import SocketIO, emit
 
-from fs.data_file import DataFile
 from mobile.certs import hl_create_certs
+from mobile.filters import spot_age, spot_icon
+from mobile.utils import get_mobile_ip, load_tokens, save_tokens, token_to_six_digit_code  # NOQA
+from mobile.wrappers import requires_auth, validate_body
 
 
 log = logging.getLogger(__name__)
 MOBILE_PORT = 7300
 MAX_REQUEST_SIZE = 64 * 1024
 
-TOKENS_FILE = DataFile("paired_devices.json").full_path
 
 # Flag or state variable to trigger reload
 needs_refresh = False
+
+socketio = SocketIO()
+
+
+thread = None
+thread_lock = threading.Lock()
+
+
+def background_loop(api):
+    count = 0
+    while True:
+        # Always use socketio.sleep(), NOT time.sleep()
+        socketio.sleep(1)
+        count += 1
+        freq = ""
+        num = 0
+        swr_f = 0
+        resp = json.loads(api.cat.get_freq())
+        if resp.get("success"):
+            freq = resp.get("fx")
+
+        resp = json.loads(api.cat.get_ptt())
+        if resp.get("success"):
+            is_ptt = resp.get("ptt")
+            num = int(is_ptt)
+
+        resp = json.loads(api.cat.get_s_meter())
+        if resp.get("success"):
+            dbm = resp.get("meter")
+            s_meter = float(dbm)
+
+        resp = json.loads(api.cat.get_swr())
+        if resp.get("success"):
+            swr = resp.get("swr")
+            swr_f = float(swr)
+
+        # Use socketio.emit() instead of the standalone emit() function
+        socketio.emit(
+            'update_data',
+            {
+                'count': count,
+                'freq': freq,
+                'ptt': num,
+                's_meter_dbm': s_meter,
+                'swr': swr_f
+            }
+        )
 
 
 def _web_asset_path(folder):
@@ -46,18 +90,6 @@ def _web_asset_path(folder):
     return Path(__file__).resolve().parent / folder
 
 
-def load_tokens():
-    if not os.path.exists(TOKENS_FILE):
-        return {}
-    with open(TOKENS_FILE, "r") as f:
-        return json.load(f)
-
-
-def save_tokens(tokens):
-    with open(TOKENS_FILE, "w") as f:
-        json.dump(tokens, f, indent=2)
-
-
 def create_mobile_app(api, pairing_code, on_qso_logged=None):
     app = Flask(
         __name__,
@@ -66,6 +98,17 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
     )
     app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_SIZE
     app.config["PARING_CODE"] = pairing_code
+
+    app.jinja_env.filters['spot_age'] = spot_age
+    app.jinja_env.filters['spot_icon'] = spot_icon
+
+    socketio.init_app(app)
+
+    @app.before_request
+    def log_mobile_request():
+        if request.path.startswith("/api/"):
+            log.info("mobile client %s: %s %s",
+                     request.remote_addr, request.method, request.path)
 
     @app.after_request
     def disable_caching(response):
@@ -76,57 +119,30 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
     def request_too_large(_error):
         return jsonify(message="Request is too large"), 413
 
-    def is_authorized() -> tuple[bool, any, int]:
-        log.info('is_authorized')
-
-        supplied = request.headers.get("Authorization", "")
-        # return hmac.compare_digest(supplied, "Bearer " + token)
-
-        log.info(f'Authorization hdr: {supplied}')
-
-        if not supplied.startswith("Bearer "):
-            return False, {"error": "Missing token"}, 401
-
-        token = supplied.split(" ", 1)[1]
-        tokens = load_tokens()
-
-        if token not in tokens:
-            log.warning('given token not found in saved devices')
-            return False, {"error": "token not found in saved devices"}, 401
-
-        return True, {}, 200
-
     @app.get("/")
     def mobile_home():
         return render_template("mobile.html", spots={})
 
     @app.get("/api/spots")
+    @requires_auth
     def get_spots():
-        authed, resp, code = is_authorized()
-        if not authed:
-            return jsonify(resp), code
-
         try:
+            sort_mode = session.get("sort_mode") or "activator"
             spots = json.loads(api.get_spots())
-            spots.sort(key=lambda x: x['activator'])
-            return render_template("partials/spot_row.html", spots=spots)
+            if (sort_mode == "frequency"):
+                spots.sort(key=lambda x: float(x[sort_mode]))
+            else:
+                spots.sort(key=lambda x: x[sort_mode])
+            log.debug(f'sorted spots {spots}')
+            return render_template("partials/spot_row.html", spots=spots, now=datetime.now(timezone.utc))  # NOQA
         except Exception:
             log.exception("Mobile spot request failed")
             return jsonify(message="Request failed; check the desktop log"), 500  # NOQA E501
 
     @app.post("/api/spot/query")
-    def query_for_spot():
-        authed, resp, code = is_authorized()
-        if not authed:
-            return jsonify(resp), code
-
-        if not request.is_json:
-            return jsonify(message="Expected a JSON request"), 400
-
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict):
-            return jsonify(message="Invalid request body"), 400
-
+    @requires_auth
+    @validate_body(required_fields=["activator", "reference"])
+    def query_for_spot(body):
         activator = body.get("activator")
         reference = body.get("reference")
         if (
@@ -152,11 +168,8 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
             return jsonify(message="Request failed; check desktop log"), 500
 
     @app.get("/api/spot/<spot_id>/qso")
+    @requires_auth
     def get_qso_from_spot(spot_id):
-        authed, resp, code = is_authorized()
-        if not authed:
-            return jsonify(resp), code
-
         if not spot_id.isdecimal() or int(spot_id) <= 0:
             return jsonify(message="Invalid spot id"), 400
 
@@ -167,21 +180,40 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
             return jsonify(qso=result["qso"])
         except Exception:
             log.exception("Mobile QSO preparation failed")
-            return jsonify(message="Request failed; check the desktop log"), 500  # NOQA E501
+            return jsonify(message="Request failed; check desktop log"), 500
+
+    @app.post("/api/qsy")
+    @requires_auth
+    @validate_body(required_fields=["freq", "mode"])
+    def qsy_to(data):
+        freq = data["freq"]
+        mode = data["mode"]
+
+        try:
+            result = json.loads(api.cat.qsy_to(freq, mode))
+            if not result.get("success"):
+                msg = result.get("message", "Error QSYing")
+                if msg == "CAT offline.":
+                    return jsonify(message=msg), 404
+                return jsonify(message=msg), 500
+
+            return jsonify(success=True)
+        except Exception as ex:
+            log.exception("Mobile QSY error", exc_info=ex)
+            return jsonify(message="Request failed; check desktop log"), 500
+
+    @app.post('/api/sort')
+    @requires_auth
+    @validate_body(required_fields=["sort_mode"])
+    def set_sort_mode(data):
+        new_mode = data["sort_mode"]
+        session["sort_mode"] = new_mode
+        return jsonify(success=True)
 
     @app.post("/api/log")
-    def log_qso():
-        authed, resp, code = is_authorized()
-        if not authed:
-            return jsonify(resp), code
-
-        if not request.is_json:
-            return jsonify(message="Expected a JSON request"), 400
-
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict):
-            return jsonify(message="Invalid request body"), 400
-
+    @requires_auth
+    @validate_body(required_fields=["spot_id", "qso"])
+    def log_qso(body):
         spot_id = body.get("spot_id")
         qso = body.get("qso")
         if (
@@ -238,18 +270,9 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
         return jsonify(result)
 
     @app.post('/api/filter')
-    def set_filter():
-        authed, resp, code = is_authorized()
-        if not authed:
-            return jsonify(resp), code
-
-        if not request.is_json:
-            return jsonify(message="Expected a JSON request"), 400
-
-        body = request.get_json(silent=True)
-        if not isinstance(body, dict):
-            return jsonify(message="Invalid request body"), 400
-
+    @requires_auth
+    @validate_body(required_fields=["filter_type", "filter_value"])
+    def set_filter(body):
         try:
             filter_type = body.get("filter_type")
             filter_val = body.get("filter_value")
@@ -287,7 +310,6 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
     @app.route("/pair", methods=["POST"])
     def pair_device():
         """Mobile app calls this once with the pairing code."""
-        # global ACTIVE_PAIRING_CODE
         log.debug('pair endpoint')
 
         ACTIVE_PAIRING_CODE = app.config["PARING_CODE"]
@@ -317,63 +339,40 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
             'redirect_url': url_for('mobile_home')
         })
 
-    @app.route('/trigger-refresh')
-    def trigger():
-        global needs_refresh
-        needs_refresh = True
-        return "Refresh triggered"
+    @socketio.on("ping_event")
+    def handle_ping(data):
+        log.debug(f'ping_event {str(data)}')
+        emit("pong_event", {"response": "pong"})
 
-    @app.route('/stream')
-    def stream():
-        log.debug('starting event_stream for SSE')
+    @socketio.on("connect")
+    def handle_connect():
 
-        def event_stream():
-            global needs_refresh
-            while True:
-                if needs_refresh:
-                    needs_refresh = False
-                    yield "data: reload\n\n"
-                time.sleep(0.5)
+        # filters set on the desktop will limit what's shown on the mobile ui
+        # we need to clear it when a user connects and they can filter down
+        # on mobile side
+        api.set_all_filters_to_default()
 
-        return Response(event_stream(), mimetype="text/event-stream")
-
-    @app.before_request
-    def log_mobile_request():
-        if request.path.startswith("/api/"):
-            log.info("mobile client %s: %s %s",
-                     request.remote_addr, request.method, request.path)
+        global thread
+        with thread_lock:
+            if thread is None:
+                thread = socketio.start_background_task(
+                    background_loop,
+                    api)
 
     return app
 
 
-def get_mobile_ip():
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
-            probe.connect(("192.0.2.1", 9))
-            address = probe.getsockname()[0]
-            return address if not address.startswith("127.") else None
-        except OSError:
-            return None
-
-
-def token_to_six_digit_code(token: str, salt: bytes = b"") -> str:
-    digest = hmac.new(salt, token.encode("utf-8"), hashlib.sha256).digest()
-    offset = digest[-1] & 0x0F
-    code_int = (
-        ((digest[offset] & 0x7F) << 24)
-        | ((digest[offset + 1] & 0xFF) << 16)
-        | ((digest[offset + 2] & 0xFF) << 8)
-        | (digest[offset + 3] & 0xFF)
-    ) % 1_000_000
-    return f"{code_int:06d}"
-
-
 class MobileServer:
     def __init__(self, api, on_qso_logged=None, port=MOBILE_PORT):
-        self.pair_code = token_to_six_digit_code(secrets.token_urlsafe(24))
-        app = create_mobile_app(api, self.pair_code, on_qso_logged)
+        secret = secrets.token_urlsafe(24)
+
+        self.pair_code = token_to_six_digit_code(secret)
         self.lan_ip = get_mobile_ip()
         certs = hl_create_certs(self.lan_ip)
+
+        app = create_mobile_app(api, self.pair_code, on_qso_logged)
+        app.secret_key = secret
+
         self.server = make_server(
             "0.0.0.0",
             port,
@@ -408,10 +407,11 @@ class MobileServer:
         if self.thread.is_alive():
             log.info('shutting down mobile server')
             self.server.shutdown()
-            self.thread.join(timeout=2)
+            self.thread.join(timeout=20)
         self.server.server_close()
 
     def refresh_spots(self):
         global needs_refresh
         log.debug('setting needs_refresh to True to trigger SSE')
         needs_refresh = True
+        socketio.emit("refresh_event", {"data": "none"})

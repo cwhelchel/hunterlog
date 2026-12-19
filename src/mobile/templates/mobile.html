@@ -7,7 +7,8 @@
     <meta name="theme-color" content="#305c3e">
     <title>Hunterlog Mobile</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='mobile.css') }}">
-    <script src="{{ url_for('static', filename='mobile.js') }}" defer></script>
+    <script type="module" src="{{ url_for('static', filename='mobile.js') }}" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
 </head>
 
 <body>
@@ -31,9 +32,29 @@
             </button>
         </section>
 
+        <section id="rig" class="panel">
+            <div class="rig-row">
+                <button id="toggle-btn" class="tx-light-wrapper">
+                    <span id="tx-light" class="tx-light"></span>
+                    <span id="tx-text">TX</span>
+                </button>
+                <span class="rig-label">Freq</span><span id="rig-fx" class="rig-value"></span>
+                <div style="display: flex; flex-direction: column;">
+                    <label class="rig-label" for="s-meter">S-Meter</span>
+                    <!-- meter turns orange when over s9 (-73 dBm). optimum is irrelevant just lower than 'low' -->
+                    <meter id="s-meter" min="-127" max="-13" low="-73" optimum="-100"></meter>
+                </div>
+            </div>
+        </section>
+
+        <p id="status" class="status" role="status" aria-live="polite"></p>
 
         <section id="editor" class="panel hidden">
-            <h2 id="qso-title">Log contact</h2>
+            <div id="editor-header">
+                <h2 id="qso-title">Log contact</h2>
+                <div id="atno-badge" class="badge badge-danger hidden">ATNO</div>
+                <div id="op-hunt-badge" class="badge">Op Hunts</div>
+            </div>
 
             <label for="call">Callsign</label>
             <input id="call" autocomplete="off" autocapitalize="characters">
@@ -123,9 +144,20 @@
             </div>
         </section>
 
-        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <section id="sorting" class="panel">
+            <div class="row-space-between align-i-center">
+                <strong>Sort mode</strong>
+                <form id="sort-form" class="row-space-evenly">
+                    <input type="radio" id="sort-activator" name="sort" value="activator" checked>
+                    <label for="contact-email">Callsign</label>
+                    <input type="radio" id="sort-freq" name="sort" value="frequency">
+                    <label for="contact-phone">Freq</label>
+            </div>
+            </div>
+        </section>
 
         <section id="spots" aria-label="Current spots">
+
             <!-- 
                 templates/partials/spot_row.html
             -->
@@ -134,17 +166,25 @@
     </main>
 </body>
 
-<script>
-    console.log('tying up SSE stream');
+<script type="text/javascript" charset="utf-8">
+    // console.log('tying up SSE stream');
 
-    const evtSource = new EventSource("/stream");
-    evtSource.onmessage = function (event) {
-        console.log('SSE refresh spots...');
-        if (event.data === "reload") {
-            // in mobile.js 
-            refreshList();
-        }
-    };
+    // const evtSource = new EventSource("/stream");
+    // evtSource.onmessage = function (event) {
+    //     console.log('SSE refresh spots...');
+    //     if (event.data === "reload") {
+    //         // in mobile.js 
+    //         refreshList();
+    //     }
+    // };
+
+
+</script>
+
+<script type="module">
+    import { selectSpot } from "{{ url_for('static', filename='mobile.js') }}";
+  
+    window.selectSpot = selectSpot;
 </script>
 
 </html>

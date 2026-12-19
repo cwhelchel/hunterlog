@@ -66,6 +66,11 @@ main {
     box-shadow: 0 1px 5px #0001;
 }
 
+
+/*
+*  SPOT ROW STYLES
+*/
+
 .spot {
     width: 100%;
     border: 1px solid #dce5dc;
@@ -75,6 +80,10 @@ main {
 
 .spot strong {
     font-size: 1.05rem;
+}
+
+.spot em {
+    font-size: 0.8rem;
 }
 
 .spot.hunted {
@@ -91,6 +100,101 @@ main {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+em.green-age {
+    color: green
+}
+
+em.normal-age {
+    color: inherit
+}
+
+em.yellow-age {
+    color: goldenrod
+}
+
+em.orange-age {
+    color: darkorange
+}
+
+em.red-age {
+    color: darkred
+}
+
+@media (max-width: 480px) {
+    .park-name {
+        max-width: 200px;
+    }
+}
+
+
+/*
+* RIG INFO PANEL STYLES
+*/
+
+.rig-row {
+    display: flex;
+    gap: 15px;
+    align-items: baseline;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.rig-label {
+    font-size: 0.875rem;
+    color: #475569;
+    margin-right: 5px;
+}
+
+.rig-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+}
+
+.tx-light-wrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    margin-right: 10px;
+    min-height: 35px;
+}
+
+.tx-light {
+    /* Default: Off state */
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: #4a1515;
+    /* Dark, unlit red */
+    box-shadow: 0 0 0 rgba(255, 42, 42, 0), inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.tx-light.is-on {
+    /* Active: Glowing red state */
+    background-color: #ff2a2a;
+    box-shadow: 0 0 5px #ff2a2a, inset 0 0 2px #ffffff;
+}
+
+#tx-text {
+    color: #8f8f8f;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+#tx-text.is-on {
+    color: #ff2a2a;
+    text-shadow: 0 0 2px #ff2a2a;
+}
+
+/*
+*/
 
 .panel h2 {
     margin: 0 0 12px;
@@ -109,8 +213,8 @@ label {
     font-weight: 650;
 }
 
-input,
-textarea {
+#editor input,
+#editor textarea {
     width: 100%;
     padding: 10px;
     border: 1px solid #aeb9af;
@@ -140,6 +244,11 @@ textarea {
 .status {
     padding: 10px 0;
     color: #305c3e;
+}
+
+.spots-status {
+    margin-top: 0px;
+    margin-bottom: 0px;
 }
 
 .status.error {
@@ -179,31 +288,68 @@ textarea {
     color: #555;
 }
 
-#code {
-    /* Sizing & Typography */
-    /* width: 210px; */
-    height: 55px;
-    font-family: monospace;
-    font-size: 28px;
-    font-weight: bold;
-    color: #1a1a1a;
-
-    /* Align characters into the center of each drawn box */
-    padding-left: 15px;
-    letter-spacing: 38px;
-
-    /* Remove default browser styling */
-    border: none;
-    outline: none;
-    background: transparent;
+.badge,
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    font-size: 0.8125rem;
+    /* 13px */
+    font-weight: 500;
+    line-height: 1.4;
+    border-radius: 9999px;
+    /* Full pill shape */
+    white-space: nowrap;
+    user-select: none;
 }
 
-@media (max-width: 480px) {
-    .park-name {
-        max-width: 200px;
-    }
+/* 
+* Badges - used for atno marker
+*/
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    font-size: 0.80rem;
+    font-weight: 500;
+    line-height: 1.4;
+    border-radius: 9999px;
+    white-space: nowrap;
+    user-select: none;
 }
 
+.badge-neutral {
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+.badge-success {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.badge-warning {
+    background-color: #fef9c3;
+    color: #854d0e;
+    border: 1px solid #fde047;
+}
+
+
+
+.badge-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+
+/*
+* Filter area styles and layout
+*/
 #filters {
     display: flex;
     align-items: center;
@@ -229,4 +375,45 @@ textarea {
     border: 1px solid #cbd5e1;
     border-radius: 10px;
     /* padding: 0.0rem 0.0rem 0.00rem 0.0rem; */
+}
+
+.row-space-between {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.row-space-evenly {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-evenly;
+}
+
+.align-i-center {
+    align-items: center;
+}
+
+#sort-form>label {
+    margin-left: 5px;
+    margin-right: 10px;
+}
+
+i.pota {
+    color: #305c3e;
+}
+
+i.sota {
+    color: #840c8f;
+}
+
+i.wwff {
+    color: #05869c
+}
+
+i.wwbota {
+    color: #b94f09
+}
+
+i.whota {
+    color: #bbb80d
 }
