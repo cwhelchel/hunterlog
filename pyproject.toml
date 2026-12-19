@@ -16,7 +16,7 @@ dependencies = [
     "macholib>=1.16.4 ; sys_platform == 'darwin'",
     "marshmallow-sqlalchemy==1.0.0",
     "modulegraph>=0.19.7 ; sys_platform == 'darwin'",
-    "pillow==11.3.0",
+    "pillow>=12.0.0",
     "platformdirs==4.4.0",
     "pycairo==1.26.0 ; sys_platform == 'linux'",
     "pygobject==3.48.1 ; sys_platform == 'linux'",
