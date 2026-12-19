@@ -1312,7 +1312,7 @@ class JsApi:
     def _wsjtx_status_handler(self, status: int):
         if status == 2:
             # wsjtx most likely offline. prob set a value in api
-            logging.warning("wsjtx down")
+            logging.debug("wsjtx down")
 
         call_js_param('set_wsjtx_status', status)
 

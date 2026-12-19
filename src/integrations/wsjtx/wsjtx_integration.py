@@ -68,6 +68,7 @@ class WsjtxIntegration(IHlIntegration):
         self._cq = {}
         self._last_hb_time = 0
         self.stop_event = Event()
+        self.dead_count = 0
 
     def init(self, **kwargs):
         db = kwargs.get('db')
@@ -176,12 +177,15 @@ class WsjtxIntegration(IHlIntegration):
         now = time.time()
         # log.debug(f"checking wsjtx heartbeat {now} - {self._last_hb_time}")
         if (now - last) > 60:
-            log.warning(">60 secs since last wsjtx heartbeat packet")
+            self.dead_count += 1
+            if self.dead_count < 2:
+                log.warning(">60 secs since last wsjtx heartbeat packet")
             return 2
         elif (now - last) > 45:
             log.info(">45 secs since last wsjtx heartbeat packet")
             return 1
 
+        self.dead_count = 0
         return 0
 
     def logged_packet(self, packet: LoggedADIFPacket):
