@@ -40,6 +40,7 @@ def background_loop(api):
         freq = ""
         num = 0
         swr_f = 0
+        s_meter = 0
         resp = json.loads(api.cat.get_freq())
         if resp.get("success"):
             freq = resp.get("fx")
