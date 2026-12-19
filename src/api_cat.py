@@ -1,4 +1,5 @@
 
+from functools import wraps
 import json
 import random
 from cat.cat_interface import CAT
@@ -36,6 +37,18 @@ class CatApi:
         except Exception:
             self.cat = None
             log.error("Error creating CAT object: ", exc_info=True)
+
+    def cat_validation(func):
+        """Wrap function with boilerplate CAT connection checks / responses"""
+        @wraps(func)
+        def wrapper(self, *args, **kwargs):
+            if self.cat is None:
+                return _response(False, "CAT control failure.")
+
+            if not self.cat.is_online:
+                return _response(False, "CAT offline.", transient=True)
+            return func(self, *args, **kwargs)
+        return wrapper
 
     def qsy_to(self, freq, mode: str):
         '''
@@ -137,10 +150,45 @@ class CatApi:
 
         fx_str = self.cat.get_vfo()
 
-        fx = float(fx_str)
-        fx = fx / 1000.0
+        try:
+            # one time the cat flex returned '00007074000;ZZFA00007066937'
+            # which crashed this float cast. smart sdr cat was closing tho.
+            fx = float(fx_str)
+            fx = fx / 1000.0
+        except Exception as ex:
+            log.error('error casting get_vfo result to number', exc_info=ex)
+            return _response(False, "Error in get_freq")
 
         return _response(True, "", fx=str(fx))
+
+    @cat_validation
+    def get_s_meter(self) -> str:
+        '''
+        Use CAT control to read the radio's S-Meter
+
+        :returns: API response object. dBm in 'meter'
+        '''
+        try:
+            dbm = self.cat.get_s_meter_dbm()
+            return _response(True, "", meter=str(dbm))
+        except Exception as ex:
+            log.error('error casting get_vfo result to number', exc_info=ex)
+            return _response(False, "Error in get_s_meter")
+
+    @cat_validation
+    def get_swr(self) -> str:
+        '''
+        Use CAT control to read the radio's S-Meter
+
+        :returns: API response object. dBm in 'meter'
+        '''
+        try:
+            # TODO: add to other CAT objs. only flex rn
+            swr: float = self.cat.get_swr()
+            return _response(True, "", swr=str(swr))
+        except Exception as ex:
+            log.error('error get_swr', exc_info=ex)
+            return _response(False, "Error in get_swr")
 
     def _get_rit_offset(self) -> int:
         r_min = self.db.config.get_value('cw_offset_min')

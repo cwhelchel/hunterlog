@@ -64,3 +64,13 @@ class ICat(ABC):
     @abstractmethod
     def set_cw_speed(self, speed_wpm: int):
         raise NotImplementedError
+
+    @abstractmethod
+    def get_s_meter_dbm(self) -> float:
+        '''Returns S-Meter reading as a dBm float of -127dBm to -13dBm [S0...S9+60]'''
+        raise NotImplementedError
+
+    @abstractmethod
+    def get_swr(self) -> float:
+        '''Returns SWR as a float with a min value of 1.0'''
+        raise NotImplementedError

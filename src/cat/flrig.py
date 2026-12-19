@@ -113,3 +113,11 @@ class flrig(ICat):
             return res
         except Exception as e:
             logger.error('error setting cw wpm', exc_info=e)
+
+    def get_s_meter_dbm(self) -> float:
+        '''Returns S-Meter reading as a dBm float of -127dBm to -13dBm [S0...S9+60]'''
+        raise NotImplementedError
+
+    def get_swr(self) -> float:
+        '''Returns SWR as a float with a min value of 1.0'''
+        raise NotImplementedError
