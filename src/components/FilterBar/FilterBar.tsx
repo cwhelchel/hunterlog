@@ -185,16 +185,7 @@ export const FilterBar = (props: IFilterBarPros) => {
 
     const handleClear = React.useCallback(() => {
         contextData.filter.items = [];
-        window.pywebview.api.set_mode_filter([]);
-        window.pywebview.api.set_band_filter([]);
-        window.pywebview.api.set_region_filter([]);
-        window.pywebview.api.set_continent_filter([]);
-        window.pywebview.api.set_location_filter('');
-        window.pywebview.api.set_qrt_filter(true);
-        window.pywebview.api.set_hidden_filter(false);
-        window.pywebview.api.set_hunted_filter(false);
-        window.pywebview.api.set_only_new_filter(false);
-        window.pywebview.api.set_sig_filter("");
+        window.pywebview.api.set_all_filters_to_default();
         setMode([]);
         setBand([]);
         setRegion([]);

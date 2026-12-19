@@ -734,6 +734,22 @@ class JsApi:
 
         return json.dumps({"stations": stations})
 
+    def set_all_filters_to_default(self):
+        """Resets all the database filters to their defaults.
+
+        Returns nothing. Filters are set in database internally
+        """
+        self.set_mode_filter([])
+        self.set_band_filter([])
+        self.set_region_filter([])
+        self.set_continent_filter([])
+        self.set_location_filter('')
+        self.set_qrt_filter(True)
+        self.set_hidden_filter(False)
+        self.set_hunted_filter(False)
+        self.set_only_new_filter(False)
+        self.set_sig_filter("")
+
     def set_mode_filter(self, modes: list[str]):
         logging.debug(f"api setting modes filter to: {modes}")
         self.db.filters.set_mode_filter(modes)
