@@ -45,6 +45,6 @@ setup(
     app=ENTRY_POINT,
     data_files=HL_DATA,
     name='Hunterlog',
-    options={'py2app': OPTIONS}
+    options={'py2app': OPTIONS},
     install_requires=[],  # Overrides any found pyproject.toml dependencies
 )
