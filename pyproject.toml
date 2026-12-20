@@ -28,5 +28,5 @@ dependencies = [
 [dependency-groups]
 dev = [
     "py2app==0.28.8 ; sys_platform == 'darwin'",
-    "pyinstaller>=6.22.3",
+    "pyinstaller>=6.22.3 ; sys_platform != 'darwin'",
 ]
