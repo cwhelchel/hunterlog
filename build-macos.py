@@ -1,8 +1,7 @@
 import os
-import py2app
 import shutil
 
-from distutils.core import setup
+from setuptools import setup
 
 
 def tree(src):
@@ -43,8 +42,8 @@ OPTIONS = {
 
 setup(
     app=ENTRY_POINT,
+    install_requires=[],  # Overrides any found pyproject.toml dependencies
     data_files=HL_DATA,
     name='Hunterlog',
     options={'py2app': OPTIONS},
-    install_requires=[],  # Overrides any found pyproject.toml dependencies
 )
