@@ -18,7 +18,7 @@ added_files = [
     ('./src/alembic_src/versions/*', 'alembic_src/versions'),
 ]
 
-hidden_imports = ['clr']
+hidden_imports = ['clr', 'engineio.async_drivers.threading']
 bins = []
 
 
