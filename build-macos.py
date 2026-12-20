@@ -48,8 +48,8 @@ ENTRY_POINT = ['src/index.py']
 HL_DATA = [('', ['data'])]
 
 DATA_FILES = collect_tree('gui') + \
-    collect_tree('src/mobile/templates', 'src/mobile/templates') + \
-    collect_tree('src/mobile/static', 'src/mobile/static')
+    collect_tree('src/mobile/templates', 'templates') + \
+    collect_tree('src/mobile/static', 'static')
 
 OPTIONS = {
     'argv_emulation': False,
