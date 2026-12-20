@@ -45,6 +45,5 @@ setup(
     app=ENTRY_POINT,
     data_files=HL_DATA,
     name='Hunterlog',
-    options={'py2app': OPTIONS},
-    setup_requires=['py2app']
+    options={'py2app': OPTIONS}
 )
