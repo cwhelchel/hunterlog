@@ -6,7 +6,7 @@ import './RightArea.scss';
 import React from "react";
 
 import { useAppContext } from '../AppContext';
-import { Box } from '@mui/material';
+import { Box, Divider } from '@mui/material';
 import CondxArea from './CondxArea/CondxArea';
 import WsjtxArea from './WsjtxArea/WsjtxArea';
 import CatArea from './CatArea/CatArea';
@@ -83,8 +83,8 @@ export default function RightArea() {
                 <WsjtxArea />
             }
             <PairingArea />
+            <Divider orientation='vertical' flexItem sx={{margin: "10px 5px"}}/>
             <CatArea />
-
         </Box>
     );
 }

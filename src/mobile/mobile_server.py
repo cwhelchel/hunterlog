@@ -12,7 +12,7 @@ from flask_socketio import SocketIO, emit
 
 from mobile.certs import hl_create_certs
 from mobile.filters import spot_age, spot_icon
-from mobile.utils import get_mobile_ip, load_tokens, save_tokens, token_to_six_digit_code  # NOQA
+from mobile.utils import add_token, get_mobile_ip, is_authenticated, load_tokens, save_tokens, token_to_six_digit_code, update_token  # NOQA
 from mobile.wrappers import requires_auth, validate_body
 
 
@@ -29,6 +29,8 @@ socketio = SocketIO()
 
 thread = None
 thread_lock = threading.Lock()
+
+connected_clients = set()
 
 
 def background_loop(api):
@@ -98,7 +100,7 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
         static_folder=str(_web_asset_path("static")),
     )
     app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_SIZE
-    app.config["PARING_CODE"] = pairing_code
+    app.config["PAIRING_CODE"] = pairing_code
 
     app.jinja_env.filters['spot_age'] = spot_age
     app.jinja_env.filters['spot_icon'] = spot_icon
@@ -313,7 +315,7 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
         """Mobile app calls this once with the pairing code."""
         log.debug('pair endpoint')
 
-        ACTIVE_PAIRING_CODE = app.config["PARING_CODE"]
+        ACTIVE_PAIRING_CODE = app.config["PAIRING_CODE"]
         code = request.args.get('code', default=None)
 
         log.debug(f'active code {ACTIVE_PAIRING_CODE}')
@@ -327,12 +329,11 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
 
         # Generate permanent token for this phone
         permanent_token = secrets.token_urlsafe(32)
-        tokens = load_tokens()
-        tokens[permanent_token] = {
-            "paired_at": datetime.now(tz=timezone.utc).isoformat(),
-            "user_agent": request.headers.get("User-Agent", "Unknown Device")
-        }
-        save_tokens(tokens)
+        add_token(
+            permanent_token,
+            request.headers.get("User-Agent"),
+            request.remote_addr
+        )
 
         return jsonify({
             "status": "paired",
@@ -340,18 +341,29 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
             'redirect_url': url_for('mobile_home')
         })
 
-    @socketio.on("ping_event")
-    def handle_ping(data):
-        log.debug(f'ping_event {str(data)}')
-        emit("pong_event", {"response": "pong"})
-
     @socketio.on("connect")
-    def handle_connect():
+    def handle_connect(auth):
+        # refuse the socketio connection if no token is given
+        if not auth or 'token' not in auth or auth.get('token') == "":
+            raise ConnectionRefusedError('Missing authentication token')
+
+        if not is_authenticated(auth['token']):
+            raise ConnectionRefusedError('Token not authenticated')
+
+        # were auth'd here. update token metadata
+        update_token(auth["token"], request.remote_addr)
 
         # filters set on the desktop will limit what's shown on the mobile ui
         # we need to clear it when a user connects and they can filter down
         # on mobile side
         api.set_all_filters_to_default()
+
+        connected_clients.add(request.sid)
+        c = len(connected_clients)
+        log.debug(f"Connected: {request.sid} Total: {c}")
+
+        # just a basic setter shouldn't throw or return anything meaningful
+        api.extras.set_connected_clients(c)
 
         global thread
         with thread_lock:
@@ -359,6 +371,21 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
                 thread = socketio.start_background_task(
                     background_loop,
                     api)
+
+    @socketio.on("disconnect")
+    def handle_disconnect():
+        connected_clients.discard(request.sid)
+        c = len(connected_clients)
+        log.debug(f"Disconnected: {request.sid} Total: {c}")
+        api.extras.set_connected_clients(c)
+
+    @socketio.on("handshake")
+    def handle_handshake(data):
+        log.debug(f'handshake from client: {str(data)}')
+
+        # todo: maybe we add some startup data to send back and forth. but for
+        # now its nothing
+        emit("handshake_resp", {"msg": "i dont shake hands"})
 
     return app
 

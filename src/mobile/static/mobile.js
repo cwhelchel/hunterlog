@@ -317,11 +317,22 @@ getElement('sort-form').addEventListener('change', onSortChange)
 *  Socket.IO events and listeners
 */
 
-var socket = io();
+const token_for_socket_io = localStorage.getItem("device-token") || "";
+
+var socket = io({
+    auth: {
+        token: token_for_socket_io
+    }
+});
+
+socket.on("connect_error", (err) => {
+  console.log("Connection rejected:", err.message);
+});
+
 socket.on('connect', function () {
     console.log('socket.io connected');
 
-    socket.emit('ping_event', { data: 'I\'m connected!' });
+    socket.emit('handshake', { msg: 'connected' });
 
     // reset filters
     getElement("mode_select").value = "";
@@ -333,8 +344,8 @@ socket.on('connect', function () {
     refreshList();
 });
 
-socket.on('pong_event', function (data) {
-    console.log('pong_event', data);
+socket.on('handshake_resp', function (data) {
+    console.log('the handshake response:', data);
 });
 
 socket.on('refresh_event', function (data) {

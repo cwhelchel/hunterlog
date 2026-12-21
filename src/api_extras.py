@@ -18,7 +18,7 @@ import logging as L
 
 from fs.glob import hl_data_dir, migrate_to_platformdirs, log_file
 from utils.adif import AdifLog
-from utils.pywebview_util import call_js_raw
+from utils.pywebview_util import call_js, call_js_raw
 
 
 log = L.getLogger(__name__)
@@ -279,6 +279,58 @@ class ExtrasApi:
         qr_img.save(buffer, format="PNG")
         qr_img_base64 = base64.b64encode(buffer.getvalue()).decode("utf-8")
         return _response(True, '', qr_code=qr_img_base64, url=addr)
+
+    def get_paired_devices(self):
+        paired_devs = None
+        try:
+            file = DataFile("paired_devices.json").full_path
+            with open(file, "r") as f:
+                paired_devs = json.load(f)
+            if not isinstance(paired_devs, dict):
+                return _response(False, 'Tokens file not a valid json dict')
+        except Exception as e:
+            log.error('get_paired_devices error', exc_info=e)
+            return _response(False, 'error reading saved tokens')
+
+        return _response(True, '', devices=paired_devs)
+
+    def delete_paired_device(self, token: str):
+        paired_devs = None
+        try:
+            df = DataFile("paired_devices.json")
+
+            with open(df.full_path, "r") as f:
+                paired_devs = json.load(f)
+            if not isinstance(paired_devs, dict):
+                return _response(False, 'Tokens file not a valid json dict')
+
+            result = paired_devs.pop(token, None)
+
+            if result is None:
+                return _response(False, 'Token not found')
+
+            content = json.dumps(paired_devs, indent=2)
+            df.write(content)
+        except Exception as e:
+            log.error('delete_paired_device error', exc_info=e)
+            return _response(False, 'error deleting token')
+
+        return _response(True, '')
+
+    def get_connected_clients(self):
+        log.debug('getting connected clients')
+        count = getattr(self, 'connected_client_count', 0)
+        return _response(True, '', client_count=count)
+
+    def set_connected_clients(self, count: int):
+        log.debug(f'setting connected clients: {count}')
+        self.connected_client_count = count
+
+        # trigger front end to call get_connected_clients to update connected
+        # client count display
+        call_js("updateConnections")
+
+        return _response(True, '')
 
     def _initialize_migration_flag(self):
         # check for migration flag

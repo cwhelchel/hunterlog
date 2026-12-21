@@ -1,4 +1,5 @@
 
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
@@ -44,4 +45,34 @@ def save_tokens(tokens):
     with open(TOKENS_FILE, "w") as f:
         json.dump(tokens, f, indent=2)
 
-        
+
+def is_authenticated(token) -> bool:
+    tokens = load_tokens()
+
+    if token not in tokens:
+        return False
+    else:
+        return True
+
+
+def add_token(permanent_token, user_agent, remote_addr):
+    tokens = load_tokens()
+    tokens[permanent_token] = {
+        "paired_at": datetime.now(tz=timezone.utc).isoformat(),
+        "user_agent": user_agent if user_agent else "Unknown Agent",
+        "last_seen": datetime.now(timezone.utc).isoformat(),
+        "remote_addr": remote_addr
+    }
+    save_tokens(tokens)
+
+
+def update_token(token, remote_addr):
+    tokens = load_tokens()
+
+    device = tokens.get(token)
+    if device:
+        device['last_seen'] = datetime.now(timezone.utc).isoformat()
+        device['remote_addr'] = remote_addr
+        save_tokens(tokens)
+    else:
+        raise KeyError("No token found to update")
