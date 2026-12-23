@@ -1,15 +1,26 @@
 import { io } from "./lib/socket.io/socket.io.esm.min.js";
+import { SMeter } from './smeter.js';
+import { SwrMeter } from './swrmeter.js';
 
 const getElement = (id) => document.getElementById(id);
+const getAll = (className) => document.querySelectorAll(className);
 
 let deviceToken = localStorage.getItem("device-token") || "";
 let selectedSpotId = null;
 let selectedQso = null;
 
+const smeter = new SMeter("#my-smeter");
+smeter.setSMeter(-73);
+
+const swrMeter = new SwrMeter("#my-smeter2");
+swrMeter.setSwrMeter(1.0);
+
 function setStatus(message, isError = false) {
     const status = getElement("status");
-    status.textContent = message;
-    status.classList.toggle("error", isError);
+    if (message) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+    }
 }
 
 function updateAuthenticationView() {
@@ -54,15 +65,16 @@ async function apiRequest(path, options = {}) {
 }
 
 // called from templated spot button click
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function selectSpot(element) {
-    // console.log(element, element.dataset);
     const spotJson = element.dataset.row;
-    // console.log(spotJson);
-
     sessionStorage.setItem('selectedSpot', spotJson);
 
     const obj = JSON.parse(spotJson);
+
+    getAll(".spot").forEach((x) => x.classList.remove("selected"));
+
+    const id = `spot-${obj.spotId}`;
+    getElement(id).classList.toggle("selected");
 
     await parseSpotToForm({ spot: obj });
 
@@ -70,9 +82,7 @@ export async function selectSpot(element) {
 }
 
 async function getLatestSpot(spotJson) {
-
     const spot = JSON.parse(spotJson);
-
     if (spot === null) {
         return null;
     }
@@ -94,12 +104,19 @@ async function getLatestSpot(spotJson) {
 
 async function parseSpotToForm({ spot }) {
     const activator = spot.activator;
+    const reference = spot.reference;
     const spotId = spot.spotId;
+
+    // these are fallback search terms in case the spotId is stale
+    const params = new URLSearchParams({
+        "activator": activator,
+        "reference": reference
+    })
 
     setStatus(`Preparing ${activator}…`);
     try {
         const result = await apiRequest(
-            `/api/spot/${encodeURIComponent(spotId)}/qso`,
+            `/api/spot/${encodeURIComponent(spotId)}/qso?${params}`,
         );
         selectedSpotId = spotId;
         selectedQso = JSON.parse(result.qso);
@@ -193,6 +210,7 @@ async function logSelectedQso() {
         qso.time_on = new Date(getElement("time_on").value).toISOString();
         qso.qso_date = qso.time_on;
 
+
         const result = await apiRequest("/api/log", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -204,7 +222,7 @@ async function logSelectedQso() {
 
         sessionStorage.removeItem('selectedSpot');
 
-        await refreshList();
+        await refreshList(true);
     } catch (error) {
         setStatus(error.message, true);
     } finally {
@@ -230,20 +248,30 @@ async function clearQso() {
     setStatus("QSO cleared", false);
 }
 
-async function refreshList() {
+async function refreshList(bypassCache = false) {
     const deviceToken = localStorage.getItem("device-token");
     const options = {};
 
     setStatus("Loading spots…");
 
     if (deviceToken) {
+
         const headers = {
             ...options.headers,
             Authorization: `Bearer ${deviceToken}`,
+            'X-Bypass-Cache': (bypassCache) ? 'true' : 'false'
+            // here X-Bypass-Cache will force a cache update (and show the spot hunted)
         };
 
+        const params = new URLSearchParams({
+            mode: getElement("mode_select").value,
+            band: getElement("band_select").value,
+            continent: getElement("continent_select").value,
+            sort: document.querySelector('input[name="sort"]:checked')?.value || "activator"
+        });
+
         try {
-            const response = await fetch('/api/spots', { ...options, headers });
+            const response = await fetch(`/api/spots?${params}`, { ...options, headers });
             if (response.status === 401) {
                 localStorage.removeItem("device-token");
                 updateAuthenticationView();
@@ -258,47 +286,42 @@ async function refreshList() {
     }
 }
 
-async function changeFilter(evt) {
-    console.log("changeModeFilter", evt);
-    const filterName = evt.target.name;
-    const val = evt.target.value.toUpperCase();
-    const result = await apiRequest("/api/filter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filter_type: filterName, filter_value: val }),
-    });
-
-    setStatus(result.message);
-    await refreshList();
-}
-
 async function loadSessionData() {
     const spotJson = sessionStorage.getItem('selectedSpot');
     const latest = await getLatestSpot(spotJson);
 
-    if (latest === null)
-        return;
+    if (latest !== null)
+        if (Object.keys(latest).length !== 0) {
+            // hydrate the old spotJson with new spotId
+            const newSpot = JSON.parse(spotJson);
+            newSpot.spotId = latest.spotId;
+            await parseSpotToForm({ spot: newSpot });
+        }
 
-    if (Object.keys(latest).length !== 0) {
-        // hydrate the old spotJson with new spotId
-        const newSpot = JSON.parse(spotJson);
-        newSpot.spotId = latest.spotId;
-        await parseSpotToForm({ spot: newSpot });
-    }
+    getElement("mode_select").value = localStorage.getItem("mode");
+    getElement("band_select").value = localStorage.getItem("band");
+    getElement("continent_select").value = localStorage.getItem("continent");
+
+    const radio = localStorage.getItem("sort") || 'activator';
+    const id = `sort-${radio}`;
+    getElement(id).checked = true;
 }
 
-async function onSortChange(event) {
-    if (event.target.name === 'sort') {
-        console.log('Selected value:', event.target.value);
-        const newVal = event.target.value;
-        const _result = await apiRequest("/api/sort", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sort_mode: newVal }),
-        });
+/*
+*  filter and sort change handlers
+*/
 
-        refreshList();
-    }
+async function onChangeFilter(evt) {
+    const filterName = evt.target.name;
+    const val = evt.target.value;
+    localStorage.setItem(filterName, val);
+    await refreshList();
+}
+
+async function onSortChange(evt) {
+    const val = evt.target.value;
+    localStorage.setItem("sort", val);
+    refreshList();
 }
 
 /*
@@ -308,9 +331,9 @@ async function onSortChange(event) {
 getElement("refresh").addEventListener("click", refreshList);
 getElement("log").addEventListener("click", logSelectedQso);
 getElement("clear").addEventListener("click", clearQso);
-getElement("mode_select").addEventListener("change", changeFilter);
-getElement("band_select").addEventListener("change", changeFilter);
-getElement("continent_select").addEventListener("change", changeFilter);
+getElement("mode_select").addEventListener("change", onChangeFilter);
+getElement("band_select").addEventListener("change", onChangeFilter);
+getElement("continent_select").addEventListener("change", onChangeFilter);
 getElement('sort-form').addEventListener('change', onSortChange)
 
 /*
@@ -326,7 +349,7 @@ var socket = io({
 });
 
 socket.on("connect_error", (err) => {
-  console.log("Connection rejected:", err.message);
+    console.log("Connection rejected:", err.message);
 });
 
 socket.on('connect', function () {
@@ -334,14 +357,8 @@ socket.on('connect', function () {
 
     socket.emit('handshake', { msg: 'connected' });
 
-    // reset filters
-    getElement("mode_select").value = "";
-    getElement("band_select").value = "";
-    getElement("continent_select").value = "";
-    setStatus('Connected. Filters reset', false);
-
     // this was in main. add here b/c filters would get cleared after
-    refreshList();
+    refreshList(true);
 });
 
 socket.on('handshake_resp', function (data) {
@@ -364,7 +381,9 @@ socket.on('update_data', function (data) {
         getElement("tx-text").classList.remove("is-on");
     }
 
-    getElement("s-meter").value = data.s_meter_dbm;
+    // getElement("s-meter").value = data.s_meter_dbm;
+    smeter.setSMeter(data.s_meter_dbm);
+    swrMeter.setSwrMeter(data.swr);
 })
 
 

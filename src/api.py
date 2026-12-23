@@ -114,13 +114,20 @@ class JsApi:
         ss = SpotSchema(many=True)
         return ss.dumps(spots)
 
+    def get_all_spots(self):
+        # logging.debug('get_all_spots...')
+        spots = self.db.spots.get_all_live_spots()
+        spots_json = SpotSchema(many=True).dumps(spots)
+        # logging.debug(f'returning {spots_json}')
+        return spots_json
+
     def query_for_spot(self, activator: str, reference: str):
         """
         Retrieve a spot matching an activator and reference.
 
         :param str activator: activator callsign
         :param str reference: program's reference being activated
-        :returns int: found spot id
+        :returns json: json string of Spot
         """
         try:
             logging.debug(f'querying for spot {activator} @ {reference}...')

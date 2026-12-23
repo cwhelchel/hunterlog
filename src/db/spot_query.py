@@ -56,6 +56,13 @@ class SpotQuery:
         x = x.filter(sa.or_(*bfs))
         return x.all()
 
+    def get_all_live_spots(self):
+        # get all the spots that are NOT qrt
+        x = self.session.query(Spot) \
+            .filter(Spot.is_qrt == False)  # noqa E712
+
+        return x.all()
+
     def get_spot(self, id: int) -> Spot:
         return self.session.query(Spot).get(id)
 
@@ -125,6 +132,7 @@ class SpotQuery:
         test.hunted_bands = ""
         test.is_qrt = False
         test.hunted = False
+        test.otherReferences = "US-9798,US-1234"
         self.session.add(test)
         self.session.commit()
 
@@ -135,7 +143,8 @@ class SpotQuery:
         test_cmt.frequency = '7200'
         test_cmt.mode = 'CW'
         test_cmt.park = 'K-TEST'
-        test_cmt.comments = "{this is a test} {With: N0CALL,W1AW} {Also: US-9798,US-1234}"  # NOQA
+        test_cmt.comments = '{this is a test} {With: N0CALL,W1AW}'
+        # test_cmt.comments = "{this is a test} {With: N0CALL,W1AW} {Also: US-9798,US-1234}"  # NOQA
         # test_cmt.comments = "some text US-9798 US-1234"  # general style
         # test_cmt.comments = "2-fer: US-9798 US-1234"  # POLO style
         test_cmt.source = "test"
@@ -156,13 +165,13 @@ class SpotQuery:
             .filter(
                 sa.and_(SpotComment.activator == activator,
                         SpotComment.park == park))\
+            .order_by(SpotComment.spotTime.desc()) \
             .all()
 
         for c in comments:
             if c.source == "RBN" and c.mode == "CW":
                 m = re.match(wpm, c.comments)
                 if m and spot.cw_wpm is None:
-                    # logging.debug(f"got wpm {m.group(1)}")
                     spot.cw_wpm = m.group(1)
             if c.spotter == activator:
                 # logging.debug(f"appending activator cmt {c.comments}")

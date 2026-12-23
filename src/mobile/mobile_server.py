@@ -6,13 +6,14 @@ import sys
 import threading
 from pathlib import Path
 
-from flask import Flask, jsonify, session, render_template, request, url_for
+from flask import Flask, jsonify, render_template, request, url_for
+from flask_caching import Cache
 from werkzeug.serving import make_server
 from flask_socketio import SocketIO, emit
 
 from mobile.certs import hl_create_certs
 from mobile.filters import spot_age, spot_icon
-from mobile.utils import add_token, get_mobile_ip, is_authenticated, load_tokens, save_tokens, token_to_six_digit_code, update_token  # NOQA
+from mobile.utils import add_token, is_freq_in_band, get_mobile_ip, is_authenticated, token_to_six_digit_code, update_token  # NOQA
 from mobile.wrappers import requires_auth, validate_body
 
 
@@ -25,7 +26,7 @@ MAX_REQUEST_SIZE = 64 * 1024
 needs_refresh = False
 
 socketio = SocketIO()
-
+cache = Cache(config={'CACHE_TYPE': 'SimpleCache'})
 
 thread = None
 thread_lock = threading.Lock()
@@ -93,6 +94,10 @@ def _web_asset_path(folder):
     return Path(__file__).resolve().parent / folder
 
 
+def _should_force_update():
+    return request.headers.get('X-Bypass-Cache') == 'true'
+
+
 def create_mobile_app(api, pairing_code, on_qso_logged=None):
     app = Flask(
         __name__,
@@ -106,6 +111,7 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
     app.jinja_env.filters['spot_icon'] = spot_icon
 
     socketio.init_app(app)
+    cache.init_app(app)
 
     @app.before_request
     def log_mobile_request():
@@ -127,17 +133,49 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
         return render_template("mobile.html", spots={})
 
     @app.get("/api/spots")
+    @cache.cached(timeout=60, query_string=True, forced_update=_should_force_update)  # NOQA
     @requires_auth
     def get_spots():
         try:
-            sort_mode = session.get("sort_mode") or "activator"
-            spots = json.loads(api.get_spots())
+            mode = request.args.get("mode")
+            band = request.args.get("band")
+            continent = request.args.get("continent")
+            sort_mode = request.args.get("sort") or "activator"
+
+            spots = json.loads(api.get_all_spots())
+
+            # apply filters first
+            if mode:
+                spots = [
+                    s for s in spots
+                    if s.get("mode").upper() == mode.upper()
+                ]
+
+            if continent:
+                spots = [
+                    s for s in spots
+                    if s.get("continent").upper() == continent.upper()
+                ]
+
+            if band:
+                spots = [
+                    s for s in spots
+                    if is_freq_in_band(s.get("frequency"), int(band))
+                ]
+
+            # apply sorting second
             if (sort_mode == "frequency"):
                 spots.sort(key=lambda x: float(x[sort_mode]))
             else:
                 spots.sort(key=lambda x: x[sort_mode])
-            log.debug(f'sorted spots {spots}')
-            return render_template("partials/spot_row.html", spots=spots, now=datetime.now(timezone.utc))  # NOQA
+
+            # log.debug(f'sorted spots {spots}')
+
+            return render_template(
+                "partials/spot_row.html",
+                spots=spots,
+                now=datetime.now(timezone.utc)
+            )
         except Exception:
             log.exception("Mobile spot request failed")
             return jsonify(message="Request failed; check the desktop log"), 500  # NOQA E501
@@ -171,15 +209,40 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
             return jsonify(message="Request failed; check desktop log"), 500
 
     @app.get("/api/spot/<spot_id>/qso")
+    @cache.cached(timeout=60)
     @requires_auth
     def get_qso_from_spot(spot_id):
+        def _not_found(result):
+            return jsonify(
+                message=result.get("message", "Spot not found")
+            ), 404
+
         if not spot_id.isdecimal() or int(spot_id) <= 0:
             return jsonify(message="Invalid spot id"), 400
 
+        # backup data for query
+        activator = request.args.get('activator')
+        reference = request.args.get('reference')
+
         try:
-            result = json.loads(api.get_qso_from_spot(int(spot_id)))
+            j = api.get_qso_from_spot(int(spot_id))
+            result = json.loads(j)
+
             if not result.get("success"):
-                return jsonify(message=result.get("message", "Spot not found")), 404  # NOQA E501
+                # this spotId could be stale. lets try to query for a new one
+                if activator and reference:
+                    queried_spot = api.query_for_spot(activator, reference)
+                    spot = json.loads(queried_spot)
+
+                    newId = spot.get("spotId")
+                    j = api.get_qso_from_spot(int(newId))
+                    result = json.loads(j)
+
+                    if not result.get("success"):
+                        return _not_found(result)
+                else:
+                    return _not_found(result)
+
             return jsonify(qso=result["qso"])
         except Exception:
             log.exception("Mobile QSO preparation failed")
@@ -204,14 +267,6 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
         except Exception as ex:
             log.exception("Mobile QSY error", exc_info=ex)
             return jsonify(message="Request failed; check desktop log"), 500
-
-    @app.post('/api/sort')
-    @requires_auth
-    @validate_body(required_fields=["sort_mode"])
-    def set_sort_mode(data):
-        new_mode = data["sort_mode"]
-        session["sort_mode"] = new_mode
-        return jsonify(success=True)
 
     @app.post("/api/log")
     @requires_auth
@@ -272,39 +327,6 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
 
         return jsonify(result)
 
-    @app.post('/api/filter')
-    @requires_auth
-    @validate_body(required_fields=["filter_type", "filter_value"])
-    def set_filter(body):
-        try:
-            filter_type = body.get("filter_type")
-            filter_val = body.get("filter_value")
-
-            if filter_val == "":
-                if filter_type == 'mode':
-                    api.set_mode_filter([])
-                if filter_type == 'band':
-                    api.set_band_filter([])
-                if filter_type == 'continent':
-                    api.set_continent_filter([])
-            else:
-                if filter_type == 'mode':
-                    api.set_mode_filter([filter_val])
-                if filter_type == 'band':
-                    f = [int(filter_val)]
-                    api.set_band_filter(f)
-                if filter_type == 'continent':
-                    api.set_continent_filter([filter_val])
-        except Exception as ex:
-            # none of the JsApi set_xxx_filter return anything. they just write
-            # the db's internal filers.
-            log.error("error setting filter", exc_info=ex)
-            return jsonify(
-                message="Error setting filter"
-            ), 500
-
-        return jsonify(message="Filters set"), 200
-
     @app.route("/pair", methods=["GET"])
     def pair_page():
         code = request.args.get('code', default=None)
@@ -352,11 +374,6 @@ def create_mobile_app(api, pairing_code, on_qso_logged=None):
 
         # were auth'd here. update token metadata
         update_token(auth["token"], request.remote_addr)
-
-        # filters set on the desktop will limit what's shown on the mobile ui
-        # we need to clear it when a user connects and they can filter down
-        # on mobile side
-        api.set_all_filters_to_default()
 
         connected_clients.add(request.sid)
         c = len(connected_clients)

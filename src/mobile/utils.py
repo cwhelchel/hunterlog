@@ -7,6 +7,7 @@ import os
 import socket
 
 from fs.data_file import DataFile
+from bands import Bands, is_freq_in_band as _checker
 
 
 TOKENS_FILE = DataFile("paired_devices.json").full_path
@@ -32,6 +33,11 @@ def token_to_six_digit_code(token: str, salt: bytes = b"") -> str:
         | (digest[offset + 3] & 0xFF)
     ) % 1_000_000
     return f"{code_int:06d}"
+
+
+def is_freq_in_band(freq: str, band_id: int) -> bool:
+    band = Bands(band_id)
+    return _checker(freq, band)
 
 
 def load_tokens():

@@ -5,8 +5,12 @@
 </div>
 
 {% for row in spots %}
-<button class="spot {{ 'hunted' if row.hunted }} {{ 'atno' if row.park_hunts == 0}}" type="button"
-    onclick="selectSpot(this)" data-row="{{ row | tojson | forceescape }}">
+<button 
+    id="spot-{{ row.spotId}}"
+    class="spot {{ 'hunted' if row.hunted }} {{ 'atno' if row.park_hunts == 0}}" 
+    type="button"
+    onclick="selectSpot(this)"
+    data-row="{{ row | tojson | forceescape }}">
 
     <div class="row-space-between">
         <strong>{{ row.activator }} · {{ row.reference }} · {{ row.spotTime | spot_age | safe }}</strong>

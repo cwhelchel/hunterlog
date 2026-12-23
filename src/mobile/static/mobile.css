@@ -31,21 +31,6 @@ button:disabled {
     opacity: 0.55;
 }
 
-.site-header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 14px 16px;
-    background: #305c3e;
-    color: white;
-}
-
-.toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
 h1 {
     margin: 0;
     font-size: 1.2rem;
@@ -57,6 +42,37 @@ main {
     padding: 14px;
 }
 
+/*
+*  Header and status area
+*/
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 16px 0 0 0;
+    background: #305c3e;
+    color: white;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.status-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #5da74a;
+    color: inherit;
+}
+
+.status {
+    padding: 2px 0px 8px 0px;
+}
+
 .spot,
 .panel {
     margin: 10px 0;
@@ -65,7 +81,6 @@ main {
     background: white;
     box-shadow: 0 1px 5px #0001;
 }
-
 
 /*
 *  SPOT ROW STYLES
@@ -93,6 +108,11 @@ main {
 
 .spot.atno {
     background-color: #97f197;
+}
+
+.spot.selected {
+    background-color: #ece81f;
+    border-color: #afac00;
 }
 
 .park-name {
@@ -239,11 +259,6 @@ textarea {
 
 .hidden {
     display: none !important;
-}
-
-.status {
-    padding: 10px 0;
-    color: #305c3e;
 }
 
 .spots-status {
