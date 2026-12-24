@@ -118,7 +118,7 @@ class aclog(ICat):
                 self.aclog_sock = None
 
     def get_s_meter_dbm(self) -> float:
-        '''Returns S-Meter reading as a dBm float of -127dBm to -13dBm [S0...S9+60]'''
+        '''Returns S-Meter reading as a dBm float of -127dBm to -13dBm [S0...S9+60]''' 
         raise NotImplementedError
 
     def get_swr(self) -> float:

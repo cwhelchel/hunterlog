@@ -381,9 +381,19 @@ socket.on('update_data', function (data) {
         getElement("tx-text").classList.remove("is-on");
     }
 
-    // getElement("s-meter").value = data.s_meter_dbm;
-    smeter.setSMeter(data.s_meter_dbm);
-    swrMeter.setSwrMeter(data.swr);
+    if (!data.s_meter_on)
+        smeter.setEnabled(false)
+    else {
+        smeter.setEnabled(true)
+        smeter.setSMeter(data.s_meter_dbm);
+    }
+
+    if (!data.swr_meter_on)
+        swrMeter.setEnabled(false)
+    else {
+        swrMeter.setEnabled(true)
+        swrMeter.setSwrMeter(data.swr);
+    }
 })
 
 

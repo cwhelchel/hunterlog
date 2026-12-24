@@ -12,12 +12,17 @@ export class SwrMeter {
         const style = document.createElement('style');
         style.textContent = `
             .swrmeter-container {
-                width: 200px;
+                width: 150px;
                 background: #1e1e1e;
                 padding: 2px;
                 border-radius: 6px;
                 font-family: monospace;
                 color: #ddd;
+            }
+
+            .swrmeter-container.disabled {
+                filter: grayscale(75%);
+                opacity: 0.5;
             }
 
             .swrmeter-header {
@@ -104,5 +109,11 @@ export class SwrMeter {
             : `${clamped}:1`;
 
         document.getElementById('swrmeter-text').textContent = `(${sText})`;
+    }
+
+    setEnabled(enabled) {
+        this.container.classList.toggle("disabled", !enabled);
+        if (!enabled) 
+            document.getElementById('swrmeter-text').textContent = 'Off';
     }
 }

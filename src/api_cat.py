@@ -170,7 +170,14 @@ class CatApi:
         '''
         try:
             dbm = self.cat.get_s_meter_dbm()
-            return _response(True, "", meter=str(dbm))
+            return _response(True, "", meter=str(dbm), can_read=True)
+        except NotImplementedError:
+            return _response(
+                True, "",
+                meter=str(0.0),
+                can_read=False,
+                message="S-Meter reading not implemented in the CAT mode"
+            )
         except Exception as ex:
             log.error('error casting get_vfo result to number', exc_info=ex)
             return _response(False, "Error in get_s_meter")
@@ -183,9 +190,15 @@ class CatApi:
         :returns: API response object. dBm in 'meter'
         '''
         try:
-            # TODO: add to other CAT objs. only flex rn
             swr: float = self.cat.get_swr()
-            return _response(True, "", swr=str(swr))
+            return _response(True, "", swr=str(swr), can_read=True)
+        except NotImplementedError:
+            return _response(
+                True, "",
+                swr=str(1.0),
+                can_read=False,
+                message="SWR Meter reading not implemented in the CAT mode"
+            )
         except Exception as ex:
             log.error('error get_swr', exc_info=ex)
             return _response(False, "Error in get_swr")

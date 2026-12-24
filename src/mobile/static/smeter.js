@@ -12,12 +12,17 @@ export class SMeter {
         const style = document.createElement('style');
         style.textContent = `
             .smeter-container {
-                width: 200px;
+                width: 150px;
                 background: #1e1e1e;
                 padding: 2px;
                 border-radius: 6px;
                 font-family: monospace;
                 color: #ddd;
+            }
+
+            .smeter-container.disabled {
+                opacity: 0.5;
+                filter: grayscale(75%);
             }
 
             .smeter-header {
@@ -108,5 +113,11 @@ export class SMeter {
             : `S${Math.max(0, Math.round((clamped + 127) / 6))}`;
 
         document.getElementById('smeter-text').textContent = `${clamped} dBm (${sText})`;
+    }
+
+    setEnabled(enabled) {
+        this.container.classList.toggle("disabled", !enabled);
+        if (!enabled)
+            document.getElementById('smeter-text').textContent = 'Off';
     }
 }
