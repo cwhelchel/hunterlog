@@ -119,8 +119,39 @@ class rigctld(ICat):
 
     def get_s_meter_dbm(self) -> float:
         '''Returns S-Meter reading as a dBm float of -127dBm to -13dBm [S0...S9+60]'''
-        raise NotImplementedError
+        dBm_f = 0.0
+        if self.socket:
+            try:
+                # read value is db over S9. 0=S9, +20 = S9+20 and -54=S0
+                self.socket.send(bytes(f"l STRENGTH\n", "utf-8"))
+                dBm_str = self.socket.recv(1024).decode().strip()
+
+                # -73 for hf, not vhf (-93) but we dont have freq here
+                dBm_f = float(dBm_str) - 73 
+            except socket.error as e:
+                self.online = False
+                logger.warning("socket error", exc_info=e)
+                self.socket = None
+            except Exception as ex:
+                logger.error('error getting smeter', exc_info=ex)
+                
+        return dBm_f
+        
 
     def get_swr(self) -> float:
         '''Returns SWR as a float with a min value of 1.0'''
-        raise NotImplementedError
+        swr_f = 1.0
+        if self.socket:
+            try:
+                # read value is a floating pont like 1.25 for 1.25:1 swr
+                self.socket.send(bytes(f"l SWR\n", "utf-8"))
+                swr_str = self.socket.recv(1024).decode().strip()
+                swr_f = float(swr_str)
+            except socket.error as e:
+                self.online = False
+                logger.warning("socket error", exc_info=e)
+                self.socket = None
+            except Exception as ex:
+                logger.error('error getting swr', exc_info=ex)
+                
+        return swr_f

@@ -116,8 +116,28 @@ class flrig(ICat):
 
     def get_s_meter_dbm(self) -> float:
         '''Returns S-Meter reading as a dBm float of -127dBm to -13dBm [S0...S9+60]'''
-        raise NotImplementedError
+        result = 0.0
+        try:
+            resp = self.server.rig.get_DBM()
+            result = float(resp)
+            return resp
+        except ConnectionRefusedError as e:
+            self.online = False
+            logger.warning("get_DBM", exc_info=e)
+
+        return result
 
     def get_swr(self) -> float:
         '''Returns SWR as a float with a min value of 1.0'''
-        raise NotImplementedError
+        result = 1.0
+        try:
+            # this should return a string float: 1.2
+            # theres another that reads the meter deflection as 0-100
+            resp = self.server.rig.get_SWR()
+            result = float(resp)
+            return resp
+        except ConnectionRefusedError as e:
+            self.online = False
+            logger.warning("get_swr", exc_info=e)
+
+        return result
